@@ -283,7 +283,7 @@ export func generate_markdown_report(config, meta, check_results) {
 	}
 	lines = append(lines, "")
 	
-	return str_join(lines, "\n")
+	return join(lines, "\n")
 }
 
 # Helper: count checks that ran (not skipped).
