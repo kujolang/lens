@@ -60,7 +60,7 @@ export PATH="/path/to/lens:$PATH"
 
 ```bash
 ./lens --version
-# Lens v1.1.1
+# Lens v1.2.0
 
 ./lens --help
 # Usage, flags, and examples

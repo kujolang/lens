@@ -8,10 +8,7 @@ on:
 permissions:
   contents: read
 
-# Lens runs on the Kujo runtime, which lives in a sibling repo (kujolang/kujo).
-# CI checks it out next to this repo, builds the `kujo` binary, and points the
-# test suite at it via KUJO_BIN. If your fork keeps Kujo elsewhere, adjust the
-# checkout `repository`/`ref` below.
+# Test checksum-verified Kujo releases through KUJO_BIN.
 jobs:
   compatibility:
     name: Bridge compatibility (${{ matrix.os }}, Node ${{ matrix.node }})
@@ -58,11 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runtime: pinned
-            ref: cf785c0a7953717af16b657cda05b85d628144c5
-          - runtime: minimum-1.4.0
-            ref: 266a8902068a14c3d17f803bef467dc28f1fe162
+        runtime: [v1.4.0, v1.11.0]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Lens
@@ -71,26 +64,11 @@ jobs:
           persist-credentials: false
           path: lens
 
-      - name: Checkout Kujo runtime
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install published Kujo runtime
+        id: runtime
+        uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
         with:
-          persist-credentials: false
-          repository: kujolang/kujo
-          ref: ${{ matrix.ref }}
-          path: kujo
-
-      - name: Cache cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            kujo/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('kujo/Cargo.lock') }}
-
-      - name: Build Kujo
-        working-directory: kujo
-        run: cargo build
+          version: ${{ matrix.runtime }}
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -118,7 +96,7 @@ jobs:
       - name: Run test suite
         working-directory: lens
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo/target/debug/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
         run: ${{ env.KUJO_BIN }} run tests/lens_tests.kujo
 
   e2e:
@@ -131,26 +109,11 @@ jobs:
           persist-credentials: false
           path: lens
 
-      - name: Checkout Kujo runtime
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install published Kujo runtime
+        id: runtime
+        uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
         with:
-          persist-credentials: false
-          repository: kujolang/kujo
-          ref: cf785c0a7953717af16b657cda05b85d628144c5
-          path: kujo
-
-      - name: Cache cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            kujo/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('kujo/Cargo.lock') }}
-
-      - name: Build Kujo
-        working-directory: kujo
-        run: cargo build --release
+          version: v1.11.0
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -183,7 +146,7 @@ jobs:
       - name: Runtime CLI lifecycle and privacy checks
         working-directory: lens
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo/target/release/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
         run: |
           python3 scripts/test-visual-diff.py
           python3 scripts/runtime-e2e.py
@@ -191,7 +154,7 @@ jobs:
       - name: Run Lens against a real server
         working-directory: lens
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo/target/release/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
         run: |
           set -euo pipefail
           python3 scripts/benchmark-fixture-server.py --port 8099 >/tmp/lens-e2e-fixture.log 2>&1 &
@@ -275,26 +238,11 @@ jobs:
           persist-credentials: false
           path: lens
 
-      - name: Checkout Kujo runtime
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install published Kujo runtime
+        id: runtime
+        uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
         with:
-          persist-credentials: false
-          repository: kujolang/kujo
-          ref: cf785c0a7953717af16b657cda05b85d628144c5
-          path: kujo
-
-      - name: Cache cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            kujo/target
-          key: ${{ runner.os }}-cargo-browser-${{ hashFiles('kujo/Cargo.lock') }}
-
-      - name: Build Kujo
-        working-directory: kujo
-        run: cargo build
+          version: v1.11.0
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -323,7 +271,7 @@ jobs:
       - name: Verify installed and missing-engine behavior
         working-directory: lens
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo/target/debug/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
         run: |
           set -euo pipefail
           python3 scripts/benchmark-fixture-server.py --port 8098 >/tmp/lens-engine-fixture.log 2>&1 &

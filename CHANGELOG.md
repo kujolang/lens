@@ -5,7 +5,10 @@ All notable changes to Lens are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-22
+
+- Verify browser workflows and the CLI with Kujo 1.11.0 while retaining the 1.4.0 minimum.
+- Assemble report lines in one pass.
 
 - Require Kujo 1.4.0 for isolated imports. Resolve browser and visual helpers
   from the installation while retaining the calling project's paths.
