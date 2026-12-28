@@ -288,7 +288,12 @@ are unchanged and fully deterministic.
 The default session visits one URL at a time. For a single viewport,
 up to four validated siblings can share a request when no further discovery
 is possible (depth reached or the lifetime frontier is full). Each visit
-still gets a new browser context and screenshot directory. Explicit
+still gets a new browser context and screenshot directory. These terminal
+visits collect rendered text length, navigation and event evidence without
+scanning for further links or layout findings. The start page keeps its full
+QA checks. When link checks are disabled, discovery receives only bounded
+hrefs and ordinary checks retain counts. Both charge the full original link
+bytes against the result limit. Explicit
 `--max-concurrency 2` through `--max-concurrency 16` also allow overlapping
 those siblings, capped at four. Overlap can increase peak memory and request
 pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,
@@ -1405,8 +1410,8 @@ later. Readiness metadata contains only a reason enum and a duration, never the
 selector, URLs, DOM content, or request data.
 
 Unconfigured single checks use the one-shot bridge. For `--crawl`, `--watch`,
-`--config`, or an existing `.lens.toml`, the launcher owns a private Unix socket
-and a session browser host. Configuration may enable crawl; Kujo remains its
+`--config`, or an existing `.lens.toml`, the launcher normally runs one browser
+host and exchanges jobs with Kujo over private pipes. Configuration may enable crawl; Kujo remains its
 only parser. Kujo still owns configuration, BFS ordering, URL safety, redaction,
 findings and verdicts. Jobs are serialized; each viewport has a fresh context.
 The runtime automatically captures up to four viewports concurrently; explicit
@@ -1416,11 +1421,15 @@ its browser between iterations and reloads clean contexts. An idle browser
 closes after 60 seconds; a subsequent job relaunches it. A crashed job is never
 replayed by the host; the next job can launch a replacement browser.
 
-Normal exit, SIGINT and SIGTERM close the browser and remove the private socket.
-An uncatchable supervisor kill can leave an empty socket directory; new sessions
-use unique directories and do not connect to stale endpoints. Watch checks its
+For an explicit `--watch-interval` of 60 to 3600 seconds with no crawl or
+configuration file, the browser would expire before reuse. Each check instead
+uses the one-shot bridge. Kujo waits on a cancellable system sleep process. These checks have
+one-shot metadata without cumulative session counters. Short intervals,
+configuration files and crawls retain session reuse.
+
+Normal exit, SIGINT and SIGTERM close the owned session. Watch checks its
 supervisor's lifetime and exits after its next bounded iteration if orphaned.
-No job bodies or auth storage contents are written to the IPC directory. The
+The launcher creates no socket directory or request files. The
 host never accepts interactive flow programs. Direct Kujo/bridge invocations
 retain one-shot behavior unless started inside the owned session.
 

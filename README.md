@@ -142,7 +142,9 @@ lens check <url>
 Unconfigured single checks stay one-shot. Crawl/watch and configuration-driven
 checks use an owned host with isolated contexts, reusing its browser for
 crawl pages and watch iterations. The session ends with the command; an idle
-browser closes after 60 seconds. No cross-command daemon is installed.
+browser closes after 60 seconds. Explicit watches of 60 seconds or longer
+without crawl or config release both Node and the browser between checks.
+No cross-command daemon is installed.
 
 Readiness uses bounded DOM/network activity observation, preserving the existing
 500ms quick-mode evidence horizon plus the configured settle window. Applications

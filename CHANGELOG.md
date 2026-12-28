@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Remove per-request Node launches from owned sessions. Release the bridge
+  between explicit watches of at least 60 seconds without crawl or config.
+  These watches use one-shot provider metadata.
+- Avoid redundant queue scans and terminal link and layout discovery.
+  Send only the link fields Kujo consumes while charging the original bytes
+  against evidence budgets.
+
 - Batch up to four eligible terminal crawl pages per session request. Keep
   one active page by default. Explicit concurrency can overlap up to four
   isolated sibling captures. Preserve queue order, depth and page limits.

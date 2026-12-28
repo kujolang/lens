@@ -2160,21 +2160,27 @@ func run_watch(argv, interval_seconds, json_mode) {
 		}
 		# A killed supervisor must not leave an orphaned watch loop.
 		owner := env("LENS_SESSION_OWNER")
-		if owner != "" {
+		if type(owner) == "string" && owner != "" {
 			alive := spawn_process(array("/bin/kill", "-0", owner))
 			if is_falseish(alive.success) { return EXIT_BROWSER_FAIL }
 		}
 		run(stripped)
-		# Check the supervisor periodically during long waits as well.
-		# Native sleep avoids the subprocess timeout and launch overhead.
-		mut remaining := interval_seconds
-		while remaining > 30 && owner != "" {
-			sleep(30000)
-			alive := spawn_process(array("/bin/kill", "-0", owner))
-			if is_falseish(alive.success) { return EXIT_BROWSER_FAIL }
-			remaining = remaining - 30
+		# Kujo handles TERM/INT while waiting on a process. A native sleep
+		# after a one-shot bridge would defer cancellation for up to an hour.
+		if interval_seconds >= 60 && (type(owner) != "string" || owner == "") {
+			waited := spawn_process(array("/bin/sleep", to_string(interval_seconds)), { "timeout_ms": interval_seconds * 1000 + 30000 })
+			if is_falseish(waited.success) { return EXIT_BROWSER_FAIL }
+		} else {
+			# Check the supervisor periodically during long waits as well.
+			mut remaining := interval_seconds
+			while remaining > 30 && type(owner) == "string" && owner != "" {
+				sleep(30000)
+				alive := spawn_process(array("/bin/kill", "-0", owner))
+				if is_falseish(alive.success) { return EXIT_BROWSER_FAIL }
+				remaining = remaining - 30
+			}
+			sleep(remaining * 1000)
 		}
-		sleep(remaining * 1000)
 	}
 	return EXIT_OK
 }

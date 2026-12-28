@@ -94,10 +94,11 @@ executing unintended actions are in scope and very welcome.
 
 ## Browser session lifetime
 
-Unconfigured single checks use one-shot browsers. Crawl/watch and configuration-driven
-checks use a session with a user-only Unix socket directory (0700; socket 0600)
-and at most one browser process. The socket accepts up to 32 connections and
-1 MiB per observation request. Kujo
+Unconfigured single checks and explicit long watches without crawl or config
+use one-shot browsers. The launcher uses private child pipes for owned sessions.
+A random per-launch prefix distinguishes Kujo observation requests from user
+output. The host rejects requests over 1 MiB and runs one job at a time.
+The standalone Unix socket adapter still limits connections to 32. Kujo
 continues to gate URLs and redact evidence. Contexts, cookies and storage are
 never reused across captures. Requests and responses are bounded in memory,
 not logged or persisted. Browser crashes are not replayed; later jobs may start

@@ -41,14 +41,27 @@ else
 fi
 info_only=0
 session_needed=0
+persistent=0
+intervals=0
+interval=""
+previous=""
 for arg in "$@"; do
+  if [[ "$previous" == --watch-interval ]]; then interval="$arg"; fi
+  previous="$arg"
   case "$arg" in
     --help|-h|--version|-v) info_only=1 ;;
-    --crawl|--watch|--config) session_needed=1 ;;
+    --watch) session_needed=1 ;;
+    --watch-interval) intervals=$((intervals + 1)) ;;
+    --crawl|--config) persistent=1 ;;
   esac
 done
 # A configuration file may enable crawl; Kujo remains its only parser.
-if [[ -f .lens.toml ]]; then session_needed=1; fi
+# A browser expires after 60s. For unambiguous longer watches there
+# is no next job to reuse it. Release the whole bridge between runs.
+if [[ "$intervals" == 1 && "$interval" =~ ^[0-9]{1,4}$ ]] && (( 10#$interval >= 60 )); then
+  session_needed=0
+fi
+if [[ -f .lens.toml || "$persistent" == 1 ]]; then session_needed=1; fi
 if [[ "$session_needed" == "1" && "$info_only" == "0" && "${1:-}" == "check" && -z "${LENS_SESSION_SOCKET:-}" && "${LENS_ONESHOT:-0}" != "1" ]] && [[ "$LENS_NODE_AVAILABLE" == 1 ]]; then
   # Limit the young generation on the long-lived host. Leave the old
   # generation and the capture evidence budgets unchanged.
