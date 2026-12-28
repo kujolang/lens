@@ -1,0 +1,92 @@
+{"phase": "launch", "load_ms": 3493.536956, "launch_ms": 622.0016350000001, "version": "149.0.7827.55"}
+{"phase": "start", "i": 0, "limit": 1}
+{"phase": "end", "i": 0, "limit": 1, "ms": 1098.063462, "gc_ms": 0, "rss": 128430080, "heapTotal": 55562240, "heapUsed": 46137112, "external": 11166824, "arrayBuffers": 241197, "peak": {"rss": 301613056, "uss": 0, "fds": 94, "count": 5, "browser_rss": 173608960, "node_rss": 128004096, "kujo_rss": 0, "incomplete": true}, "sample_count": 8}
+{"phase": "idle", "i": 0, "limit": 1, "retained": {"rss": 238718976, "uss": 0, "fds": 82, "count": 4, "browser_rss": 110276608, "node_rss": 128442368, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 0, "limit": 4}
+{"phase": "end", "i": 0, "limit": 4, "ms": 4480.910268, "gc_ms": 49.01845610141754, "rss": 143925248, "heapTotal": 69718016, "heapUsed": 46694792, "external": 12019691, "arrayBuffers": 1094024, "peak": {"rss": 529817600, "uss": 0, "fds": 130, "count": 8, "browser_rss": 385990656, "node_rss": 143826944, "kujo_rss": 0, "incomplete": true}, "sample_count": 29}
+{"phase": "idle", "i": 0, "limit": 4, "retained": {"rss": 265408512, "uss": 0, "fds": 82, "count": 4, "browser_rss": 121475072, "node_rss": 143933440, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 0, "limit": 8}
+{"phase": "end", "i": 0, "limit": 8, "ms": 4008.2647909999996, "gc_ms": 4.007171034812927, "rss": 145072128, "heapTotal": 69980160, "heapUsed": 52245056, "external": 12741675, "arrayBuffers": 1816008, "peak": {"rss": 802660352, "uss": 0, "fds": 178, "count": 12, "browser_rss": 657813504, "node_rss": 144846848, "kujo_rss": 0, "incomplete": true}, "sample_count": 21}
+{"phase": "idle", "i": 0, "limit": 8, "retained": {"rss": 277299200, "uss": 0, "fds": 82, "count": 4, "browser_rss": 132222976, "node_rss": 145076224, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 1, "limit": 1}
+{"phase": "end", "i": 1, "limit": 1, "ms": 883.2047590000002, "gc_ms": 0, "rss": 145121280, "heapTotal": 69980160, "heapUsed": 53384776, "external": 12767863, "arrayBuffers": 1842196, "peak": {"rss": 350707712, "uss": 0, "fds": 94, "count": 5, "browser_rss": 205611008, "node_rss": 145096704, "kujo_rss": 0, "incomplete": true}, "sample_count": 5}
+{"phase": "idle", "i": 1, "limit": 1, "retained": {"rss": 277385216, "uss": 0, "fds": 82, "count": 4, "browser_rss": 132263936, "node_rss": 145121280, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 1, "limit": 4}
+{"phase": "end", "i": 1, "limit": 4, "ms": 4453.786658999998, "gc_ms": 13.09181010723114, "rss": 147107840, "heapTotal": 72339456, "heapUsed": 55787928, "external": 12965325, "arrayBuffers": 2039658, "peak": {"rss": 580272128, "uss": 0, "fds": 130, "count": 8, "browser_rss": 434495488, "node_rss": 145776640, "kujo_rss": 0, "incomplete": true}, "sample_count": 25}
+{"phase": "idle", "i": 1, "limit": 4, "retained": {"rss": 279777280, "uss": 0, "fds": 82, "count": 4, "browser_rss": 132665344, "node_rss": 147111936, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 1, "limit": 8}
+{"phase": "end", "i": 1, "limit": 8, "ms": 3819.422788, "gc_ms": 9.031811952590942, "rss": 159293440, "heapTotal": 83873792, "heapUsed": 49730560, "external": 12049504, "arrayBuffers": 1123837, "peak": {"rss": 859090944, "uss": 0, "fds": 178, "count": 12, "browser_rss": 699797504, "node_rss": 159293440, "kujo_rss": 0, "incomplete": true}, "sample_count": 20}
+{"phase": "idle", "i": 1, "limit": 8, "retained": {"rss": 294383616, "uss": 0, "fds": 83, "count": 4, "browser_rss": 135090176, "node_rss": 159293440, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 2, "limit": 1}
+{"phase": "end", "i": 2, "limit": 1, "ms": 1004.5895830000009, "gc_ms": 0, "rss": 159297536, "heapTotal": 83873792, "heapUsed": 50885616, "external": 12141986, "arrayBuffers": 1216319, "peak": {"rss": 368881664, "uss": 0, "fds": 94, "count": 5, "browser_rss": 209584128, "node_rss": 159297536, "kujo_rss": 0, "incomplete": true}, "sample_count": 6}
+{"phase": "idle", "i": 2, "limit": 1, "retained": {"rss": 294416384, "uss": 0, "fds": 82, "count": 4, "browser_rss": 135118848, "node_rss": 159297536, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 2, "limit": 4}
+{"phase": "end", "i": 2, "limit": 4, "ms": 5252.239484999998, "gc_ms": 0, "rss": 172396544, "heapTotal": 96456704, "heapUsed": 67230336, "external": 13838355, "arrayBuffers": 2912688, "peak": {"rss": 573087744, "uss": 0, "fds": 130, "count": 8, "browser_rss": 402247680, "node_rss": 170840064, "kujo_rss": 0, "incomplete": true}, "sample_count": 23}
+{"phase": "idle", "i": 2, "limit": 4, "retained": {"rss": 308043776, "uss": 0, "fds": 82, "count": 4, "browser_rss": 135647232, "node_rss": 172396544, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 2, "limit": 8}
+{"phase": "end", "i": 2, "limit": 8, "ms": 5078.816125000005, "gc_ms": 6.026047945022583, "rss": 176316416, "heapTotal": 100913152, "heapUsed": 62450928, "external": 13691444, "arrayBuffers": 2765777, "peak": {"rss": 847425536, "uss": 0, "fds": 178, "count": 12, "browser_rss": 671268864, "node_rss": 176156672, "kujo_rss": 0, "incomplete": true}, "sample_count": 17}
+{"phase": "idle", "i": 2, "limit": 8, "retained": {"rss": 312676352, "uss": 0, "fds": 83, "count": 4, "browser_rss": 136359936, "node_rss": 176316416, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 3, "limit": 1}
+{"phase": "end", "i": 3, "limit": 1, "ms": 1037.0498169999992, "gc_ms": 0, "rss": 176353280, "heapTotal": 100913152, "heapUsed": 63579648, "external": 13783959, "arrayBuffers": 2858292, "peak": {"rss": 367718400, "uss": 0, "fds": 94, "count": 5, "browser_rss": 191389696, "node_rss": 176328704, "kujo_rss": 0, "incomplete": true}, "sample_count": 7}
+{"phase": "idle", "i": 3, "limit": 1, "retained": {"rss": 312721408, "uss": 0, "fds": 82, "count": 4, "browser_rss": 136368128, "node_rss": 176353280, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 3, "limit": 4}
+{"phase": "end", "i": 3, "limit": 4, "ms": 5519.030140000003, "gc_ms": 24.820983052253723, "rss": 176021504, "heapTotal": 99078144, "heapUsed": 51066336, "external": 12401267, "arrayBuffers": 1475600, "peak": {"rss": 576716800, "uss": 0, "fds": 130, "count": 8, "browser_rss": 400723968, "node_rss": 175992832, "kujo_rss": 0, "incomplete": true}, "sample_count": 29}
+{"phase": "idle", "i": 3, "limit": 4, "retained": {"rss": 312438784, "uss": 0, "fds": 82, "count": 4, "browser_rss": 136417280, "node_rss": 176021504, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 3, "limit": 8}
+{"phase": "end", "i": 3, "limit": 8, "ms": 3893.5891740000006, "gc_ms": 0, "rss": 176373760, "heapTotal": 99078144, "heapUsed": 66664256, "external": 14173499, "arrayBuffers": 3247832, "peak": {"rss": 835473408, "uss": 0, "fds": 178, "count": 12, "browser_rss": 659283968, "node_rss": 176189440, "kujo_rss": 0, "incomplete": true}, "sample_count": 18}
+{"phase": "idle", "i": 3, "limit": 8, "retained": {"rss": 312954880, "uss": 0, "fds": 82, "count": 4, "browser_rss": 136581120, "node_rss": 176373760, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 4, "limit": 1}
+{"phase": "end", "i": 4, "limit": 1, "ms": 994.3093309999967, "gc_ms": 0, "rss": 176648192, "heapTotal": 99078144, "heapUsed": 67722672, "external": 14200414, "arrayBuffers": 3274747, "peak": {"rss": 368156672, "uss": 0, "fds": 94, "count": 5, "browser_rss": 191533056, "node_rss": 176623616, "kujo_rss": 0, "incomplete": true}, "sample_count": 6}
+{"phase": "idle", "i": 4, "limit": 1, "retained": {"rss": 313221120, "uss": 0, "fds": 82, "count": 4, "browser_rss": 136572928, "node_rss": 176648192, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 4, "limit": 4}
+{"phase": "end", "i": 4, "limit": 4, "ms": 5128.977998999995, "gc_ms": 3.9318560361862183, "rss": 175570944, "heapTotal": 99340288, "heapUsed": 59038456, "external": 13495698, "arrayBuffers": 2570031, "peak": {"rss": 593547264, "uss": 0, "fds": 130, "count": 8, "browser_rss": 418045952, "node_rss": 175501312, "kujo_rss": 0, "incomplete": true}, "sample_count": 24}
+{"phase": "idle", "i": 4, "limit": 4, "retained": {"rss": 312258560, "uss": 0, "fds": 82, "count": 4, "browser_rss": 136687616, "node_rss": 175570944, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 4, "limit": 8}
+{"phase": "end", "i": 4, "limit": 8, "ms": 4656.458082999998, "gc_ms": 56.51839196681976, "rss": 177463296, "heapTotal": 101175296, "heapUsed": 53543664, "external": 12490985, "arrayBuffers": 1565318, "peak": {"rss": 838279168, "uss": 0, "fds": 178, "count": 12, "browser_rss": 660877312, "node_rss": 177401856, "kujo_rss": 0, "incomplete": true}, "sample_count": 18}
+{"phase": "idle", "i": 4, "limit": 8, "retained": {"rss": 315109376, "uss": 0, "fds": 82, "count": 4, "browser_rss": 137646080, "node_rss": 177463296, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 5, "limit": 1}
+{"phase": "end", "i": 5, "limit": 1, "ms": 879.111318999996, "gc_ms": 0, "rss": 177475584, "heapTotal": 101175296, "heapUsed": 54551568, "external": 12582803, "arrayBuffers": 1657136, "peak": {"rss": 372883456, "uss": 0, "fds": 94, "count": 5, "browser_rss": 195411968, "node_rss": 177471488, "kujo_rss": 0, "incomplete": true}, "sample_count": 6}
+{"phase": "idle", "i": 5, "limit": 1, "retained": {"rss": 315129856, "uss": 0, "fds": 82, "count": 4, "browser_rss": 137654272, "node_rss": 177475584, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 5, "limit": 4}
+{"phase": "end", "i": 5, "limit": 4, "ms": 5094.549604, "gc_ms": 12.835607051849365, "rss": 177274880, "heapTotal": 100913152, "heapUsed": 42909720, "external": 11459816, "arrayBuffers": 534149, "peak": {"rss": 583720960, "uss": 0, "fds": 130, "count": 8, "browser_rss": 406478848, "node_rss": 177242112, "kujo_rss": 0, "incomplete": true}, "sample_count": 27}
+{"phase": "idle", "i": 5, "limit": 4, "retained": {"rss": 315092992, "uss": 0, "fds": 82, "count": 4, "browser_rss": 137818112, "node_rss": 177274880, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 5, "limit": 8}
+{"phase": "end", "i": 5, "limit": 8, "ms": 4128.708572999996, "gc_ms": 0, "rss": 177491968, "heapTotal": 100913152, "heapUsed": 57344176, "external": 13221011, "arrayBuffers": 2295344, "peak": {"rss": 836947968, "uss": 0, "fds": 178, "count": 12, "browser_rss": 659456000, "node_rss": 177491968, "kujo_rss": 0, "incomplete": true}, "sample_count": 22}
+{"phase": "idle", "i": 5, "limit": 8, "retained": {"rss": 315527168, "uss": 0, "fds": 82, "count": 4, "browser_rss": 138035200, "node_rss": 177491968, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 6, "limit": 1}
+{"phase": "end", "i": 6, "limit": 1, "ms": 985.5188100000087, "gc_ms": 0, "rss": 177504256, "heapTotal": 100913152, "heapUsed": 58339584, "external": 13313528, "arrayBuffers": 2387861, "peak": {"rss": 390066176, "uss": 0, "fds": 94, "count": 5, "browser_rss": 212561920, "node_rss": 177504256, "kujo_rss": 0, "incomplete": true}, "sample_count": 8}
+{"phase": "idle", "i": 6, "limit": 1, "retained": {"rss": 315539456, "uss": 0, "fds": 82, "count": 4, "browser_rss": 138035200, "node_rss": 177504256, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 6, "limit": 4}
+{"phase": "end", "i": 6, "limit": 4, "ms": 4841.556586999999, "gc_ms": 9.688647031784058, "rss": 178003968, "heapTotal": 101175296, "heapUsed": 49394976, "external": 12450677, "arrayBuffers": 1525010, "peak": {"rss": 603422720, "uss": 0, "fds": 118, "count": 8, "browser_rss": 425852928, "node_rss": 177569792, "kujo_rss": 0, "incomplete": true}, "sample_count": 28}
+{"phase": "idle", "i": 6, "limit": 4, "retained": {"rss": 316047360, "uss": 0, "fds": 82, "count": 4, "browser_rss": 138043392, "node_rss": 178003968, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 6, "limit": 8}
+{"phase": "end", "i": 6, "limit": 8, "ms": 3650.349470000001, "gc_ms": 0, "rss": 178311168, "heapTotal": 101175296, "heapUsed": 63633824, "external": 14281738, "arrayBuffers": 3356071, "peak": {"rss": 836612096, "uss": 0, "fds": 178, "count": 12, "browser_rss": 658436096, "node_rss": 178176000, "kujo_rss": 0, "incomplete": true}, "sample_count": 19}
+{"phase": "idle", "i": 6, "limit": 8, "retained": {"rss": 316411904, "uss": 0, "fds": 82, "count": 4, "browser_rss": 138100736, "node_rss": 178311168, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 7, "limit": 1}
+{"phase": "end", "i": 7, "limit": 1, "ms": 1015.5971439999994, "gc_ms": 0, "rss": 178343936, "heapTotal": 101175296, "heapUsed": 64639328, "external": 14308659, "arrayBuffers": 3382992, "peak": {"rss": 383471616, "uss": 0, "fds": 94, "count": 5, "browser_rss": 205148160, "node_rss": 178323456, "kujo_rss": 0, "incomplete": true}, "sample_count": 5}
+{"phase": "idle", "i": 7, "limit": 1, "retained": {"rss": 316444672, "uss": 0, "fds": 82, "count": 4, "browser_rss": 138100736, "node_rss": 178343936, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 7, "limit": 4}
+{"phase": "end", "i": 7, "limit": 4, "ms": 4980.427846999999, "gc_ms": 17.48945701122284, "rss": 178802688, "heapTotal": 102486016, "heapUsed": 58931984, "external": 13461268, "arrayBuffers": 2535601, "peak": {"rss": 574599168, "uss": 0, "fds": 130, "count": 8, "browser_rss": 395038720, "node_rss": 179560448, "kujo_rss": 0, "incomplete": true}, "sample_count": 25}
+{"phase": "idle", "i": 7, "limit": 4, "retained": {"rss": 301166592, "uss": 0, "fds": 82, "count": 4, "browser_rss": 122363904, "node_rss": 178802688, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 7, "limit": 8}
+{"phase": "end", "i": 7, "limit": 8, "ms": 3925.777747999993, "gc_ms": 10.576529026031494, "rss": 177922048, "heapTotal": 102223872, "heapUsed": 44585088, "external": 11980699, "arrayBuffers": 1055032, "peak": {"rss": 786513920, "uss": 0, "fds": 220, "count": 12, "browser_rss": 608714752, "node_rss": 177799168, "kujo_rss": 0, "incomplete": true}, "sample_count": 19}
+{"phase": "idle", "i": 7, "limit": 8, "retained": {"rss": 303964160, "uss": 0, "fds": 82, "count": 4, "browser_rss": 126042112, "node_rss": 177922048, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 8, "limit": 1}
+{"phase": "end", "i": 8, "limit": 1, "ms": 1001.580271999992, "gc_ms": 0, "rss": 177922048, "heapTotal": 102223872, "heapUsed": 45621920, "external": 12007616, "arrayBuffers": 1081949, "peak": {"rss": 378544128, "uss": 0, "fds": 94, "count": 5, "browser_rss": 200622080, "node_rss": 177922048, "kujo_rss": 0, "incomplete": true}, "sample_count": 7}
+{"phase": "idle", "i": 8, "limit": 1, "retained": {"rss": 303951872, "uss": 0, "fds": 82, "count": 4, "browser_rss": 126029824, "node_rss": 177922048, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 8, "limit": 4}
+{"phase": "end", "i": 8, "limit": 4, "ms": 5046.95532400001, "gc_ms": 0, "rss": 178212864, "heapTotal": 102223872, "heapUsed": 59662552, "external": 13780193, "arrayBuffers": 2854526, "peak": {"rss": 610299904, "uss": 0, "fds": 130, "count": 8, "browser_rss": 432164864, "node_rss": 178135040, "kujo_rss": 0, "incomplete": true}, "sample_count": 27}
+{"phase": "idle", "i": 8, "limit": 4, "retained": {"rss": 303857664, "uss": 0, "fds": 82, "count": 4, "browser_rss": 125644800, "node_rss": 178212864, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 8, "limit": 8}
+{"phase": "end", "i": 8, "limit": 8, "ms": 4307.502108000001, "gc_ms": 10.039919018745422, "rss": 178167808, "heapTotal": 102223872, "heapUsed": 51043024, "external": 12912688, "arrayBuffers": 1987021, "peak": {"rss": 826494976, "uss": 0, "fds": 178, "count": 12, "browser_rss": 648331264, "node_rss": 178163712, "kujo_rss": 0, "incomplete": true}, "sample_count": 20}
+{"phase": "idle", "i": 8, "limit": 8, "retained": {"rss": 304386048, "uss": 0, "fds": 82, "count": 4, "browser_rss": 126218240, "node_rss": 178167808, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 9, "limit": 1}
+{"phase": "end", "i": 9, "limit": 1, "ms": 1012.5669639999978, "gc_ms": 0, "rss": 178176000, "heapTotal": 102223872, "heapUsed": 52046040, "external": 12939602, "arrayBuffers": 2013935, "peak": {"rss": 359288832, "uss": 0, "fds": 94, "count": 5, "browser_rss": 181121024, "node_rss": 178167808, "kujo_rss": 0, "incomplete": true}, "sample_count": 5}
+{"phase": "idle", "i": 9, "limit": 1, "retained": {"rss": 304398336, "uss": 0, "fds": 83, "count": 4, "browser_rss": 126222336, "node_rss": 178176000, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 9, "limit": 4}
+{"phase": "end", "i": 9, "limit": 4, "ms": 4767.70784100001, "gc_ms": 0, "rss": 178737152, "heapTotal": 102223872, "heapUsed": 66147136, "external": 14765947, "arrayBuffers": 3840280, "peak": {"rss": 568975360, "uss": 0, "fds": 130, "count": 8, "browser_rss": 390332416, "node_rss": 178642944, "kujo_rss": 0, "incomplete": true}, "sample_count": 24}
+{"phase": "idle", "i": 9, "limit": 4, "retained": {"rss": 305057792, "uss": 0, "fds": 82, "count": 4, "browser_rss": 126320640, "node_rss": 178737152, "kujo_rss": 0, "incomplete": true}}
+{"phase": "start", "i": 9, "limit": 8}
+{"phase": "end", "i": 9, "limit": 8, "ms": 3717.722603000002, "gc_ms": 18.914472103118896, "rss": 177598464, "heapTotal": 101699584, "heapUsed": 49470336, "external": 13020944, "arrayBuffers": 2105948, "peak": {"rss": 828506112, "uss": 0, "fds": 178, "count": 12, "browser_rss": 650907648, "node_rss": 177598464, "kujo_rss": 0, "incomplete": true}, "sample_count": 20}
+{"phase": "idle", "i": 9, "limit": 8, "retained": {"rss": 305418240, "uss": 0, "fds": 82, "count": 4, "browser_rss": 127819776, "node_rss": 177598464, "kujo_rss": 0, "incomplete": true}}
+{"phase": "closed", "ms": 30050.060692}
