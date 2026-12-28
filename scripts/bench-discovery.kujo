@@ -1,0 +1,22 @@
+# Isolate queue processing from Chromium startup and fixture construction.
+from src.crawl import collect_queue_candidates
+let base := "http://localhost:3000/path/index"
+mut many := array()
+mut same := array()
+mut skip := array()
+mut i := 0
+while i < 3500 {
+	many = append(many, {"href": "/page/" + to_string(i)})
+	same = append(same, {"href": "/same"})
+	skip = append(skip, {"href": "/account/delete/" + to_string(i)})
+	i = i + 1
+}
+func run_case(name, links) {
+	let fixture := {"viewports": [{"links":links}]}
+	let start := current_timestamp()
+	let found := collect_queue_candidates(fixture, base, array(base), array(), 100)
+	print(to_json({"case":name,"ms":current_timestamp()-start,"count":len(found)}))
+}
+run_case("distinct",many)
+run_case("repeat",same)
+run_case("filtered",skip)

@@ -106,13 +106,13 @@ test('real browser runtime evidence, flows, and isolation', browserTests, async 
     });
     await t.test('count-only projection charges original bytes and reports hidden links', async () => {
       const options = { ...parseArgs(), viewports: ['desktop'], readySelector: 'h1',
-        url: 'data:text/html,<h1>Links</h1><a hidden href="/hide">Hidden</a><a href="/show">Visible</a>' };
+        url: 'data:text/html,<h1>Links</h1><a hidden href="/hide">Hidden</a><a href="/show">Visible</a><a href="/show">Again</a>' };
       const full = await capture(options, host);
       const compact = await capture({ ...options, linkCountsOnly: true }, host);
       const hrefs = await capture({ ...options, linkHrefsOnly: true }, host);
       assert.deepEqual(hrefs.viewports[0].links, [{ href: '/show' }]);
       const vp = compact.viewports[0];
-      assert.equal(full.viewports[0].links.length, 1);
+      assert.equal(full.viewports[0].links.length, 2);
       assert.deepEqual(vp.links, []);
       assert.equal(vp.evidence_limits.dropped_links, 1);
       assert.deepEqual(vp.evidence_limits, full.viewports[0].evidence_limits);

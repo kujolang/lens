@@ -16,25 +16,21 @@
 # what a crawl sweep cares about.
 
 from src.common import is_trueish, is_falseish, str_join
-from src.checks import normalize_url, is_same_origin, has_unsafe_scheme, is_destructive_path
-from src.provider import run_provider, provider_failed, extract_console_messages, extract_network_events, extract_dom_summaries, extract_all_links
+from src.checks import destructive_path_pattern, unsafe_scheme_pattern, crawl_root, normalize_url, is_same_origin, has_unsafe_scheme, is_destructive_path
+from src.provider import run_provider, provider_failed, extract_console_messages, extract_network_events, extract_dom_summaries
 from src.validate import validate_url
 
 # Collect normalized, safe, same-origin candidate links from a provider result.
 # Returns an array of absolute URL strings (deduplicated by the caller).
 export func collect_crawl_candidates(provider_result, base_url) {
-	raw_links := extract_all_links(provider_result)
 	mut out := array()
-	mut idx := 0
-	while idx < len(raw_links) {
-		link := raw_links[idx]
-		href := ""
-		if is_trueish(has_key(link, "href")) {
-			href = to_string(link["href"])
+	for vp in provider_result["viewports"] {
+		if is_falseish(has_key(vp, "links")) { continue }
+		for link in vp["links"] {
+			if is_falseish(has_key(link, "href")) { continue }
+			normalized := safe_candidate(to_string(link["href"]), base_url)
+			if normalized != "" { out = append(out, normalized) }
 		}
-		normalized := safe_candidate(href, base_url)
-		if normalized != "" { out = append(out, normalized) }
-		idx = idx + 1
 	}
 	return out
 }
@@ -56,6 +52,10 @@ export func collect_queue_candidates(provider_result, base_url, visited, frontie
 	remaining := max_pages - 1 - len(frontier)
 	if remaining <= 0 { return out }
 	mut seen := queue_index(visited, frontier)
+	root := crawl_root(base_url)
+	destructive := destructive_path_pattern()
+	unsafe := unsafe_scheme_pattern()
+	mut previous := ""
 	viewports := provider_result["viewports"]
 	mut vi := 0
 	while vi < len(viewports) && len(out) < remaining {
@@ -65,14 +65,27 @@ export func collect_queue_candidates(provider_result, base_url, visited, frontie
 			mut idx := 0
 			while idx < len(raw_links) && len(out) < remaining {
 				link := raw_links[idx]
-				if is_trueish(has_key(link, "href")) {
-					url := safe_candidate(to_string(link["href"]), base_url)
-					if url != "" && is_falseish(has_key(seen, url)) {
-						seen[url] = true
-						out = append(out, url)
-					}
-				}
 				idx = idx + 1
+				if has_key(link, "href") == 0 { continue }
+				href := to_string(link["href"])
+				if href == previous { continue }
+				previous = href
+				mut url := ""
+				if root != "" && regex_match(href, "^/([^/]|$)") {
+					path := trim(href)
+					hash := index_of(path, "#")
+					if hash >= 0 { path = substring(path, 0, hash) }
+					url = root + path
+					if regex_match(to_lower(url), destructive) { continue }
+				} else {
+					if regex_match(to_lower(href), unsafe) { continue }
+					url = normalize_url(href, base_url)
+					if url == "" || regex_match(to_lower(url), destructive) || is_falseish(is_same_origin(url, base_url)) { continue }
+				}
+				if url != "" && has_key(seen, url) == 0 {
+					seen[url] = true
+					out = append(out, url)
+				}
 			}
 		}
 		vi = vi + 1

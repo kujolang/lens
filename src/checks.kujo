@@ -710,49 +710,31 @@ export func check_screenshots(config, bridge_data) {
 
 # ── Check 7: Link Check ──────────────────────────────────────────────
 
-# Unsafe URL schemes to skip.
-UNSAFE_SCHEMES := array("mailto:", "tel:", "sms:", "javascript:", "data:", "blob:", "file:", "ftp:", "chrome:", "about:")
-
-# Destructive-looking path patterns to skip.
-DESTRUCTIVE_PATTERNS := array(
-	"delete", "destroy", "remove", "logout", "signout", "sign-out",
-	"cancel-subscription", "cancel_subscription", "unsubscribe", "payment",
-	"purchase", "checkout", "submit-payment", "confirm", "archive",
-	"disable", "deactivate", "revoke", "reset", "drop", "truncate"
-)
-
-# Check if a link href starts with an unsafe scheme.
-export func has_unsafe_scheme(href) {
-	mut s := str_lower(to_string(href))
-	mut idx := 0
-	while idx < len(UNSAFE_SCHEMES) {
-		if is_trueish(str_starts_with(s, UNSAFE_SCHEMES[idx])) {
-			return true
-		}
-		idx = idx + 1
-	}
-	return false
+# Match the same lowercase literals in a single native search. "delete"
+# already covers ?delete, &delete and action=delete. Keep scheme matching
+# anchored at the start, and destructive patterns anywhere in the URL.
+export func unsafe_scheme_pattern() {
+	return "^(mailto|tel|sms|javascript|data|blob|file|ftp|chrome|about):"
 }
 
-# Check if a link looks destructive.
+export func has_unsafe_scheme(href) {
+	return regex_match(to_lower(to_string(href)), unsafe_scheme_pattern())
+}
+
+export func destructive_path_pattern() {
+	return "delete|destroy|remove|logout|signout|sign-out|cancel-subscription|cancel_subscription|unsubscribe|payment|purchase|checkout|submit-payment|confirm|archive|disable|deactivate|revoke|reset|drop|truncate"
+}
+
 export func is_destructive_path(href) {
-	mut s := str_lower(to_string(href))
-	# Check path patterns
-	mut idx := 0
-	while idx < len(DESTRUCTIVE_PATTERNS) {
-		if is_trueish(str_contains(s, DESTRUCTIVE_PATTERNS[idx])) {
-			return true
-		}
-		idx = idx + 1
-	}
-	# Check query string patterns
-	if is_trueish(str_contains(s, "?delete")) || is_trueish(str_contains(s, "&delete")) {
-		return true
-	}
-	if is_trueish(str_contains(s, "action=delete")) {
-		return true
-	}
-	return false
+	return regex_match(to_lower(to_string(href)), destructive_path_pattern())
+}
+
+# Resolve the root once per document. A single leading slash cannot
+# change the authority. Preserve legacy comparison for query-only bases.
+export func crawl_root(base_url) {
+	root := url_origin(base_url)
+	if to_lower(root) != comparable_origin(base_url) { return "" }
+	return root
 }
 
 # Normalize a URL relative to a base URL.
@@ -824,8 +806,8 @@ export func normalize_url(href, base_url) {
 # fallback for other inputs and preserve the caller's query handling.
 func authority_end(value) {
 	mut offset := 0
-	if starts_with(value, "http://") == 1 { offset = 7 }
-	if starts_with(value, "https://") == 1 { offset = 8 }
+	if str_starts_with(value, "http://") { offset = 7 }
+	if str_starts_with(value, "https://") { offset = 8 }
 	if offset > 0 {
 		slash := index_of(substring(value, offset, len(value)), "/")
 		if slash < 0 { return -1 }
@@ -938,7 +920,7 @@ export func check_links(config, bridge_data) {
 	
 	mut checked_count := 0
 	mut link_idx := 0
-	mut checked_urls := array()
+	mut checked_urls := {}
 	deadline_ms := current_timestamp() + to_int(to_string(config["timeout"])) * 1000
 	mut deadline_reached := false
 	
@@ -1072,7 +1054,7 @@ export func check_links(config, bridge_data) {
 
 		# The bridge reports the same anchors once per viewport. Check each
 		# normalized destination once so duplicates do not consume --max-links.
-		if is_trueish(link_url_was_seen(checked_urls, request_url)) {
+		if is_trueish(has_key(checked_urls, request_url)) {
 			LINK_RESULTS = append(LINK_RESULTS, {
 				"href": href,
 				"normalized_url": normalized,
@@ -1089,7 +1071,7 @@ export func check_links(config, bridge_data) {
 			link_idx = link_idx + 1
 			continue
 		}
-		checked_urls = append(checked_urls, request_url)
+		checked_urls[request_url] = true
 		
 		# Make GET request for same-origin link
 		checked_count = checked_count + 1

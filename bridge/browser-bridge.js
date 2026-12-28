@@ -524,7 +524,8 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
           const { count, bytes, records } = collected;
           if (!Number.isInteger(count) || count < 0 || count > MAX_CAPTURED_LINKS ||
               !Number.isInteger(bytes) || bytes < 2 || bytes > COLLECTION_BYTES ||
-              !Array.isArray(records) || records.length !== (projection === 'href' ? count : 0)) {
+              !Array.isArray(records) || records.length > (projection === 'href' ? count : 0) ||
+              (projection === 'href' && count > 0 && !records.length)) {
             throw Error('Invalid link projection');
           }
           linkCount = count;

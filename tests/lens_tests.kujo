@@ -22,7 +22,7 @@ from src.config import parse_browser, parse_throttle, parse_device, is_perf
 from src.config import is_crawl, parse_max_depth, parse_max_pages, parse_auth_file
 from src.config_file import resolve_config_path, load_config_file
 from src.checks import check_performance
-from src.checks import normalize_url, prepare_link_url, link_url_was_seen, is_same_origin
+from src.checks import has_unsafe_scheme, is_destructive_path, normalize_url, prepare_link_url, link_url_was_seen, is_same_origin
 from src.crawl import collect_crawl_candidates, enqueue_candidates, collect_queue_candidates
 from src.config import is_html, is_watch, parse_watch_interval, parse_ledger, parse_howl
 from src.report_html import html_escape, generate_html_report
@@ -1136,6 +1136,26 @@ func test_write_howl_summary() {
 	check(is_trueish(contains(content, "headline")), "howl: headline present")
 }
 
+func test_discovery_policy() {
+	for scheme in ["MAILTO", "tel", "sms", "JavaScript", "data", "blob", "file", "ftp", "chrome", "about"] {
+		check(has_unsafe_scheme(scheme + ":item"), "discovery: skip " + scheme)
+	}
+	check_eq(has_unsafe_scheme("/about:links"), false, "discovery: scheme must be anchored")
+	for word in ["DeLeTe", "destroy", "remove", "logout", "signout", "sign-out", "cancel-subscription", "cancel_subscription", "unsubscribe", "payment", "purchase", "checkout", "submit-payment", "confirm", "archive", "disable", "deactivate", "revoke", "reset", "drop", "truncate"] {
+		check(is_destructive_path("/items?action=" + word), "discovery: skip " + word)
+	}
+	links := [{"href":"/first#one"}, {"href":"/first#two"}, {"href":"/first#two"}, {"href":"/second  "}, {"href":"//example.org/out"}, {"href":"//LOCALHOST:443/ok"}, {"href":"/LOGOUT"}, {"href":" ?next=delete"}, {"href":"child"}, {"href":"#anchor"}, {"href":"javascript:noop"}, {"href":"/last"}]
+	fixture := {"viewports":[{"links":links}, {"links":links}]}
+	for base in ["https://localhost:443/path/index", "HTTPS://LOCALHOST:443/", "http://localhost?x", "http://localhost/archive/page"] {
+		visited := array(base)
+		full := collect_crawl_candidates(fixture, base)
+		expected := enqueue_candidates(array(), full, 1, visited, 2, 20)
+		selected := collect_queue_candidates(fixture, base, visited, array(), 20)
+		actual := enqueue_candidates(array(), selected, 1, visited, 2, 20)
+		check_eq(to_json(actual), to_json(expected), "discovery: ordered policy parity for " + base)
+	}
+}
+
 func test_crawl_frontier_bound() {
 	check(is_trueish(is_same_origin("HTTPS://LOCALHOST:443/a", "https://localhost:443/b")), "origin: scheme and host case")
 	check(is_falseish(is_same_origin("https://localhost:443/a", "https://localhost:444/a")), "origin: distinct ports")
@@ -1972,6 +1992,7 @@ test_build_program_step_non_executable_is_null()
 test_generate_walkthrough_html()
 test_write_ledger_record_appends()
 test_write_howl_summary()
+test_discovery_policy()
 test_crawl_frontier_bound()
 test_collect_crawl_candidates()
 test_malformed_flow_json_is_rejected()

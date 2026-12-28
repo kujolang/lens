@@ -17,6 +17,10 @@ spec.loader.exec_module(bench)
 
 class Fixtures(bench.Handler):
     def do_GET(self):
+        if self.path == '/repeated':
+            return self.send(200, 'text/html', bench.fixture.html(
+                '<h1>Repeated destinations</h1>' + '<a href="/page/0">Same</a> ' * 3500 +
+                '<a href="/page/1">Last</a>'))
         if self.path == '/mixed':
             paths = ['trivial', 'spa', 'image-heavy', 'late-network', 'realistic', 'many-links']
             return self.send(200, 'text/html', bench.fixture.html(''.join(
@@ -60,6 +64,8 @@ def sampled_run(args, root, row):
 def trial(root, case, base, work, sample_tree):
     count = 7 if case == 'mixed' else int(case) if case.isdigit() else 0
     route = 'mixed' if case == 'mixed' else 'many-links' if count else case
+    if case == 'repeated':
+        count = 3
     args = [str(root/'lens'), 'check', base+'/'+route, '--out', str(work), '--json']
     if case != 'realistic':
         args.append('--quick')

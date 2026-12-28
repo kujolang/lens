@@ -121,7 +121,7 @@ async function evaluateBounded(page, collector, argument, projectionMode = null)
     if (${projectionMode === 'count' || projectionMode === 'href'}) {
       const links = projection.value;
       projection.value = { count: links.length, bytes: projection.bytes,
-        records: ${projectionMode === 'href'} ? links.map(({ href }) => ({ href })) : [] };
+        records: ${projectionMode === 'href'} ? Array.from(new Set(links.map(link => link.href)), href => ({ href })) : [] };
     }
     return projection;
   })()`);
