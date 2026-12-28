@@ -123,3 +123,11 @@ directly. Crawl and repeated check cases include the shell and Kujo.
 `base-check.json` and `after-check.json` are the existing
 `bash scripts/bench.sh 10 OUTPUT` median receipts. Only the paired CLI
 harness supplies individual trial data for quick and full checks.
+
+`evidence.jsonl` profiles the opt-in accessibility, metrics, HTML and
+visual comparison path. Run a fixture server with
+`python3 scripts/benchmark-fixture-server.py --port 18674`, then run
+`node scripts/bench-evidence.js "$BASE" http://127.0.0.1:18674/trivial "$OUT/evidence.jsonl" 10`.
+Each checkout creates an independent baseline before timing. The
+script requires a passing verdict, recorded accessibility and metrics
+timings, one captured page, no visual difference and identical PNGs.
