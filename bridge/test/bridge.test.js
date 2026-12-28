@@ -194,3 +194,36 @@ test('ordinary checks omit link records only after enforcing the full evidence b
   const large = {viewports:[{links:[{text:'x'.repeat(16*1024*1024)}]}]};
   assert.equal(browser.serializeCapture(large, {linkCountsOnly:true}).exceeded,true);
 });
+
+test('automatic pixel limit keeps full resolution and admits work in order', async () => {
+  const wide = '2560x1440';
+  const huge = '4096x4096';
+  const items = [wide, wide, huge, 'desktop', 'mobile', wide];
+  const starts = [], active = new Set();
+  const result = await browser.mapWithConcurrency(items, 4, async (name, i) => {
+    active.add(i);
+    starts.push(i);
+    const pixels = [...active].reduce((sum, j) => sum + browser.viewportPixels(items[j]), 0);
+    assert.ok(active.size === 1 || pixels <= 2 * 2560 * 1440);
+    if (i === 1) assert.equal(active.size, 2);
+    if (name === huge) assert.equal(pixels, 4096 * 4096);
+    await new Promise(resolve => setImmediate(resolve));
+    active.delete(i);
+    return name;
+  }, name => browser.viewportPixels(name));
+  assert.deepEqual(starts, [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(result, items);
+});
+
+test('device scale is included and count-only scheduling remains available', async () => {
+  const device = require('playwright-core').devices['iPhone 13'];
+  assert.equal(browser.viewportPixels('desktop', 'iPhone 13'),
+    device.viewport.width * device.viewport.height * device.deviceScaleFactor ** 2);
+  let active = 0, peak = 0;
+  await browser.mapWithConcurrency(Array(5).fill('4096x4096'), 3, async () => {
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setImmediate(resolve));
+    active--;
+  });
+  assert.equal(peak, 3);
+});

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Limit simultaneous pixel area for automatically scheduled Chromium
+  viewports and favor smaller V8 allocations. Explicit concurrency limits
+  keep their count-only behavior. On macOS, wait for graphics initialization
+  before the first page to prevent early canvas loss.
+
 - Avoid repeated crawl URL checks and skip duplicate hrefs after applying
   the original evidence budgets. Keep duplicate link-check records in order.
 - Release unused event text on terminal crawl pages after charging the

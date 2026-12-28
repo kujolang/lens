@@ -255,7 +255,11 @@ artifact size.
 `--settle-ms` adds an observation horizon to the 500ms quick-mode minimum
 (default: 400ms extra). Readiness also requires bounded DOM/network quiet.
 `--max-concurrency` caps simultaneous viewport contexts (automatic cap: four;
-explicit maximum: 16). See [runtime semantics](#browser-runtime-readiness-and-lifecycle).
+explicit maximum: 16). Automatic Chromium scheduling also limits overlapping
+viewports to 7,372,800 physical pixels, the area of two 2560×1440 screens.
+Device emulation includes the squared device scale factor. A larger viewport
+runs by itself at full resolution. Explicit positive concurrency limits use
+only the count. See [runtime semantics](#browser-runtime-readiness-and-lifecycle).
 
 ### Quick agent profile
 
@@ -301,6 +305,12 @@ request each normalized destination once. Explicit
 those siblings, capped at four. Overlap can increase peak memory and request
 pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,
 external-opt-in, multi-viewport and one-shot crawls keep individual requests.
+
+Chromium uses V8's `--optimize-for-size` mode for page JavaScript. Allocation-heavy
+scripts may take longer. On macOS the host waits up to five seconds for Chromium
+to report graphics initialization before opening the first page. A failed
+initialization closes the browser and reports a launch failure. Hardware
+details are discarded. Firefox and WebKit keep their existing launch settings.
 
 The shell launcher selects a 4 MiB V8 semi-space on the session host. This
 controls young-generation growth only. Chromium and the rest of the Node heap

@@ -190,22 +190,42 @@ function resolveViewport(token) {
   throw new Error(`Invalid viewport token: ${String(token)}`);
 }
 
-// Run an array of async task factories with a bounded concurrency. Results are
-// returned in input order (deterministic), regardless of completion order.
-// A limit of 0 (or >= the task count) means "all at once".
-async function mapWithConcurrency(items, limit, factory) {
+// Two 2560x1440 surfaces. This estimates pixel pressure, not RSS. Device
+// emulation overrides the requested CSS dimensions and may multiply both.
+const AUTO_PIXEL_BUDGET = 2 * 2560 * 1440;
+
+function viewportPixels(name, device) {
+  const profile = device && require('playwright-core').devices[device];
+  const { width, height } = profile?.viewport || resolveViewport(name);
+  return Math.ceil(width * height * (profile?.deviceScaleFactor || 1) ** 2);
+}
+
+// Admit work in input order. A viewport larger than the automatic budget
+// runs alone at its full resolution. Explicit limits remain count-only.
+async function mapWithConcurrency(items, limit, factory, cost = null) {
   const results = new Array(items.length);
-  const effective = !limit || limit >= items.length ? items.length : limit;
-  let cursor = 0;
+  const effective = Math.min(limit || items.length, items.length);
+  const waiting = new Set();
+  let cursor = 0, used = 0;
   async function worker() {
     while (cursor < items.length) {
+      const pixels = cost ? cost(items[cursor]) : 0;
+      if (used && used + pixels > AUTO_PIXEL_BUDGET) {
+        await new Promise(resolve => waiting.add(resolve));
+        continue;
+      }
       const idx = cursor++;
-      results[idx] = await factory(items[idx], idx);
+      used += pixels;
+      try {
+        results[idx] = await factory(items[idx], idx);
+      } finally {
+        used -= pixels;
+        for (const resume of waiting) resume();
+        waiting.clear();
+      }
     }
   }
-  const workers = [];
-  for (let w = 0; w < effective; w++) workers.push(worker());
-  await Promise.all(workers);
+  await Promise.all(Array.from({ length: effective }, worker));
   return results;
 }
 
@@ -671,7 +691,9 @@ async function capture(opts, host = null) {
     (vpName) =>
       captureViewport(browser, opts.url, vpName, timeoutMs, opts.screenshotDir, { ...opts, captureStats: stats })
         .then((vpResult) => ({ vpName, vpResult, error: null }))
-        .catch((err) => ({ vpName, vpResult: null, error: err }))
+        .catch((err) => ({ vpName, vpResult: null, error: err })),
+    !opts.maxConcurrency && opts.browser === 'chromium'
+      ? name => viewportPixels(name, opts.device) : null
   );
 
   for (const { vpName, vpResult, error } of captures) {
@@ -782,7 +804,7 @@ if (require.main === module) {
   });
 } else {
   module.exports = {
-    serializeCapture, capture, captureViewport, runAxeScan, parseArgs, resolveViewport, mapWithConcurrency, COLLECT_LINKS,
+    serializeCapture, capture, captureViewport, runAxeScan, parseArgs, resolveViewport, viewportPixels, mapWithConcurrency, COLLECT_LINKS,
     VIEWPORT_SIZES, THROTTLE_PROFILES, pushBounded,
     MAX_CONSOLE_MESSAGES, MAX_NETWORK_EVENTS, MAX_CAPTURED_LINKS,
     MAX_VIEWPORT_DIMENSION,
