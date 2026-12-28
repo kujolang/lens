@@ -1,5 +1,6 @@
 # Lens — build artifacts and output
 .lens/
+/.build/lens/
 runs/
 
 # Node bridge dependencies (Phase 2)
