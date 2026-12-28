@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Checkout · Paper Works</title>
+  <style>
+    @font-face {
+      font-family: Departure;
+      src: url(/mono.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        16px/1.4 Departure,
+        monospace;
+      color: black;
+      background: white;
+    }
+    header,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      background: black;
+      color: white;
+      padding: 18px 22px;
+    }
+    main {
+      max-width: 720px;
+      margin: auto;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 32px;
+      letter-spacing: -1.4px;
+    }
+    .art {
+      background: repeating-radial-gradient(
+        ellipse at 34% 30%,
+        black 0 4px,
+        white 5px 10px
+      );
+      height: 150px;
+      border: 2px solid;
+    }
+    .row {
+      margin: 16px 0;
+    }
+    hr {
+      border: 0;
+      border-top: 2px solid;
+    }
+    footer {
+      margin: auto;
+      width: 520px;
+      background: black;
+      color: white;
+      padding: 18px;
+      gap: 12px;
+    }
+    button {
+      font: inherit;
+      color: black;
+      background: white;
+      border: 0;
+      padding: 14px;
+    }
+  </style>
+  <header>PAPER WORKS <span>01 ITEM</span></header>
+  <main>
+    <h1>Order summary</h1>
+    <div class="art" role="img" aria-label="Monochrome ellipse print"></div>
+    <div class="row">Orbit print<span>$40</span></div>
+    <div class="row">Shipping<span>$5</span></div>
+    <hr />
+  </main>
+  <footer id="checkout">
+    <span>Total $45</span><button type="button">Place order</button>
+  </footer>
+</html>
