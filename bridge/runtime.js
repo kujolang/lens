@@ -34,7 +34,27 @@ class Timings {
 async function launchBrowser(engine = 'chromium') {
   const engines = require('playwright-core');
   if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('Unsupported browser engine');
-  return engines[engine].launch({ headless: true });
+  // Ask Chromium's V8 to favor collection of short-lived objects. Do not
+  // impose a heap ceiling or change rendering, process isolation or JS APIs.
+  const options = { headless: true };
+  if (engine === 'chromium') options.args = ['--js-flags=--optimize-for-size'];
+  const browser = await engines[engine].launch(options);
+  // On macOS a late graphics backend switch can clear a canvas drawn on
+  // the very first page. Wait for the chosen backend, without overriding
+  // it or opening a warm-up page. Never retain or log hardware details.
+  if (engine === 'chromium' && process.platform === 'darwin' && browser.newBrowserCDPSession) {
+    try {
+      await withDeadline(async () => {
+        const session = await browser.newBrowserCDPSession();
+        try { await session.send('SystemInfo.getInfo'); }
+        finally { await session.detach(); }
+      }, 5000);
+    } catch {
+      await browser.close().catch(() => {});
+      throw new Error('Chromium graphics initialization failed');
+    }
+  }
+  return browser;
 }
 
 // A session holds a process, never a page/context/auth state. Jobs are serialized

@@ -556,3 +556,57 @@ test('terminal event projection retains identical limits with smaller evidence',
   assert.deepEqual(compact, full.map(({type}) => ({type})));
   assert.ok(JSON.stringify(compact).length * 100 < JSON.stringify(full).length);
 });
+
+test('Chromium memory policy preserves scripts, WebAssembly, canvas and workers', browserTests, async () => {
+  const host = new BrowserHost();
+  try {
+    const browser = await host.acquire();
+    const context = await require('../network-policy').createContext(browser);
+    try {
+      const page = await context.newPage();
+      await page.goto('data:text/html,<canvas></canvas>');
+      const result = await require('../runtime').withDeadline(() => page.evaluate(async () => {
+        const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));
+        const canvas = document.querySelector('canvas').getContext('2d', { willReadFrequently: true });
+        canvas.fillStyle = '#123456';
+        canvas.fillRect(0, 0, 1, 1);
+        const url = URL.createObjectURL(new Blob(['postMessage(6 * 7)'], {type: 'text/javascript'}));
+        const worker = new Worker(url);
+        try {
+          const value = await new Promise((resolve, reject) => {
+            worker.onmessage = event => resolve(event.data);
+            worker.onerror = reject;
+          });
+          return [module instanceof WebAssembly.Module, [...canvas.getImageData(0,0,1,1).data], value];
+        } finally { worker.terminate(); URL.revokeObjectURL(url); }
+      }), 10000);
+      assert.deepEqual(result, [true, [18,52,86,255], 42]);
+    } finally { await context.close(); }
+  } finally { await host.close(); }
+});
+
+test('launch tuning stays Chromium-only and preserves engine defaults', async t => {
+  const { launchBrowser } = require('../runtime');
+  const engines = require('playwright-core');
+  for (const name of ['chromium','firefox','webkit']) {
+    const launch = t.mock.method(engines[name], 'launch', async () => ({}));
+    await launchBrowser(name);
+    const expected = {headless:true};
+    if (name === 'chromium') expected.args = ['--js-flags=--optimize-for-size'];
+    assert.deepEqual(launch.mock.calls[0].arguments[0], expected);
+  }
+});
+
+test('failed macOS graphics initialization detaches and closes without leaking details',
+  { skip: process.platform !== 'darwin' }, async t => {
+    let detached = false, closed = false;
+    t.mock.method(require('playwright-core').chromium, 'launch', async () => ({
+      newBrowserCDPSession: async () => ({
+        send: async () => { throw Error('private hardware details'); },
+        detach: async () => { detached = true; },
+      }),
+      close: async () => { closed = true; },
+    }));
+    await assert.rejects(require('../runtime').launchBrowser(), {message:'Chromium graphics initialization failed'});
+    assert.ok(detached && closed);
+  });
