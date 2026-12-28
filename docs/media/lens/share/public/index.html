@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lens · Does the checkout fit on mobile?</title>
+<meta name="description" content="See a coding agent use browser evidence to fix a mobile checkout.">
+<meta property="og:image" content="https://kujo-lens-cee7434.devio-digital.workers.dev/poster-mono.jpg">
+<style>
+@font-face{font-family:"Departure Mono";src:url(DepartureMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+body{margin:0;background:white;color:black;font:16px/1.5 "Departure Mono",monospace}
+main{width:min(92vw,1160px,132vh);margin:4vh auto}
+header,footer,h1{display:flex;gap:1em;flex-wrap:wrap;align-items:center}
+h1{font-size:clamp(20px,3vw,30px);font-weight:400;gap:.55em;margin-right:auto}
+video{width:100%;aspect-ratio:16/9;display:block;background:white;border-block:2px solid black}
+video::cue{font-family:"Departure Mono",monospace;color:white;background:black}
+footer{margin-top:1.4em}
+span{margin-right:auto}
+a{color:black;text-underline-offset:5px}
+header a,a[download]{background:black;color:white;padding:.45em .85em;text-decoration:none}
+a:hover{text-decoration:underline}
+</style>
+<main>
+<header><h1><img src="K.svg" width="36" height="36" alt="">Kujo / Lens</h1><a href="https://github.com/kujolang/lens">Try Lens</a></header>
+<video controls playsinline preload="metadata" poster="poster-mono.jpg" src="Lens.mp4?v=mono" aria-label="Lens workflow demonstration">
+<track kind="captions" src="captions.vtt" srclang="en" label="English">
+</video>
+<footer><span>Lens 1.2.0 · Browser evidence</span>
+<a href="https://github.com/kujolang/lens/tree/main/docs/media/lens">Replay the demo</a>
+<a download href="Lens.mp4?v=mono">Download MP4</a></footer>
+</main>
+</html>
