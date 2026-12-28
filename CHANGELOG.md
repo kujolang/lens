@@ -5,6 +5,16 @@ All notable changes to Lens are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Batch up to four eligible terminal crawl pages per session request. Keep
+  one active page by default. Explicit concurrency can overlap up to four
+  isolated sibling captures. Preserve queue order, depth and page limits.
+- Reduce session request allocations and young-generation memory. Check the
+  full evidence budget before omitting unused link records from private IPC.
+- Add direct Playwright, warm-host, endurance and paired CLI measurements.
+  See the [performance and memory audit](docs/audits/performance-memory-hardening.md).
+
 ## [1.2.0] - 2026-12-22
 
 - Verify browser workflows and the CLI with Kujo 1.11.0 while retaining the 1.4.0 minimum.

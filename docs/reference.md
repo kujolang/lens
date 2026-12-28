@@ -283,6 +283,23 @@ are unchanged and fully deterministic.
 | `--max-depth <n>` | Crawl depth from the start URL | Default 1, max 5. |
 | `--max-pages <n>` | Total pages a crawl may visit | Default 20, max 200. |
 
+#### Crawl memory and concurrency
+
+The default session visits one URL at a time. For a single viewport,
+up to four validated siblings can share a request when no further discovery
+is possible (depth reached or the lifetime frontier is full). Each visit
+still gets a new browser context and screenshot directory. Explicit
+`--max-concurrency 2` through `--max-concurrency 16` also allow overlapping
+those siblings, capped at four. Overlap can increase peak memory and request
+pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,
+external-opt-in, multi-viewport and one-shot crawls keep individual requests.
+
+The shell launcher selects a 4 MiB V8 semi-space on the session host. This
+controls young-generation growth only. Chromium and the rest of the Node heap
+have separate memory usage. See the [measurement guide](../benchmarks/performance-memory/README.md)
+for reproducible comparisons. Use end-to-end wall time for command latency
+and `crawl.json` for crawl-specific timings and lifecycle counters.
+
 ### Performance metrics (`--perf`)
 
 Metrics are written to `metrics.json` (one object per viewport) and surfaced as
