@@ -49,6 +49,8 @@ def series(path):
                 if row['revision'] in pair:
                     raise ValueError('duplicate sample')
                 pair[row['revision']] = row
+                for metric,value in row.get('peak',{}).items():
+                    result[row['case']+'.'+row['revision']+'.peak.'+metric].append(value)
                 for metric in ('wall_ms','cpu_ms','amortized_ms','mean_capture_ms','artifact_bytes','stdout_bytes'):
                     if metric in row:
                         result[row['case']+'.'+row['revision']+'.'+metric].append(row[metric])

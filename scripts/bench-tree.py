@@ -10,7 +10,7 @@ import time
 
 import psutil
 
-spec = importlib.util.spec_from_file_location('bench', 'scripts/bench-runtime.py')
+spec = importlib.util.spec_from_file_location('bench', Path(__file__).with_name('bench-runtime.py'))
 bench = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bench)
 
