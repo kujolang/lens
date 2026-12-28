@@ -65,6 +65,10 @@ function parseArgs() {
       case '--ready-selector':
         opts.readySelector = args[++i] || '';
         break;
+      case '--crawl-jobs':
+        opts.crawlJobs = JSON.parse(args[++i]);
+        break;
+      case '--link-counts-only': opts.linkCountsOnly = true; break;
       case '--allow-external': opts.allowExternal = true; break;
       case '--url':
         opts.url = args[++i] || '';
@@ -714,16 +718,29 @@ async function capture(opts, host = null) {
   return result;
 }
 
+// Apply the full result budget before removing unused transport fields.
+// Direct bridge consumers still receive every captured link by default.
+function serializeCapture(result, opts) {
+  const full = serializeResult(result);
+  if (full.exceeded || !opts.linkCountsOnly || !result.viewports.some(v => v.links?.length)) return full;
+  return serializeResult({ ...result, viewports: result.viewports.map(v => ({ ...v, links: [] })) });
+}
+
 async function main() {
   const opts = parseArgs();
+  if (opts.crawlJobs && !process.env.LENS_SESSION_SOCKET) throw Error('Missing crawl session');
   const result = process.env.LENS_SESSION_SOCKET
     ? await require('./session-client').captureInSession(opts).catch(() => ({
       viewports: [], provider_errors: ['Browser session unavailable'],
       metadata: { failure_kind: 'browser-session' },
     }))
     : await capture(opts);
-  const { json, exceeded } = serializeResult(result);
+  const { json, exceeded } = serializeCapture(result, opts);
   process.stdout.write(json);
+  if (opts.crawlJobs) {
+    process.exitCode = Array.isArray(result.jobs) && !exceeded ? 0 : 1;
+    return;
+  }
   const usable = result.viewports.some(v => v && (v.dom_summary || v.screenshot || !v.navigation_error));
   process.exitCode = usable && !exceeded ? 0 : 1;
 }
@@ -737,7 +754,7 @@ if (require.main === module) {
   });
 } else {
   module.exports = {
-    capture, captureViewport, runAxeScan, parseArgs, resolveViewport, mapWithConcurrency, COLLECT_LINKS,
+    serializeCapture, capture, captureViewport, runAxeScan, parseArgs, resolveViewport, mapWithConcurrency, COLLECT_LINKS,
     VIEWPORT_SIZES, THROTTLE_PROFILES, pushBounded,
     MAX_CONSOLE_MESSAGES, MAX_NETWORK_EVENTS, MAX_CAPTURED_LINKS,
     MAX_VIEWPORT_DIMENSION,

@@ -308,7 +308,8 @@ export func run(argv) {
 	
 	# ── Run checks (pass provider data) ────────────────────────────
 	
-	raw_links := extract_all_links(provider_result)
+	mut raw_links := array()
+	if is_trueish(config["check_links"]) { raw_links = extract_all_links(provider_result) }
 	metrics := extract_metrics(provider_result)
 
 	bridge_data := {
@@ -2271,7 +2272,6 @@ func write_runtime_artifacts(provider_result, out_dir) {
 	console_messages := extract_console_messages(provider_result)
 	network_events := extract_network_events(provider_result)
 	dom_summaries := extract_dom_summaries(provider_result)
-	raw_links := extract_all_links(provider_result)
 
 	# Console (redacted).
 	mut redacted_console := array()
@@ -2308,6 +2308,6 @@ func write_runtime_artifacts(provider_result, out_dir) {
 		"console_messages": console_messages,
 		"network_events": network_events,
 		"dom_summaries": dom_summaries,
-		"raw_links": raw_links
+		"raw_links": array()
 	}
 }

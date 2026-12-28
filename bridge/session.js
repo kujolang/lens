@@ -12,6 +12,44 @@ const { serializeResult } = require('./evidence');
 const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_CLIENTS = 32;
 
+// One private request owns the browser through the whole batch. Only Kujo
+// chooses URLs, depth and output paths. These terminal pages have no further
+// discovery work. Each page gets the ordinary isolated viewport capture.
+async function captureLeaves(opts, host) {
+  const { captureViewport } = require('./browser-bridge');
+  const jobs = opts.crawlJobs;
+  if (!Array.isArray(jobs) || !jobs.length || jobs.length > Math.min(opts.maxConcurrency || 2, 4)
+      || opts.viewports.length !== 1 || opts.authFile || opts.allowExternal
+      || jobs.some(job => !job || typeof job.url !== 'string' || typeof job.dir !== 'string'))
+    throw Error('Invalid crawl batch');
+  const browser = await host.acquire(opts.browser);
+  const stats = { contexts_created: 0, pages_created: 0 };
+  let retire = false;
+  const results = await Promise.all(jobs.map(async job => {
+    const started = Date.now();
+    try {
+      const vp = await captureViewport(browser, job.url, opts.viewports[0], opts.timeout * 1000,
+        job.dir, { ...opts, captureStats: stats });
+      if (vp.context_cleanup_failed) retire = true;
+      // Only fields used by provider_failed and assess_page cross the socket.
+      // Preserve event multiplicity and console types, including late errors.
+      return { duration_ms: Date.now() - started, viewports: [{
+        navigation_error: vp.navigation_error, screenshot: vp.screenshot,
+        console_messages: vp.console_messages.map(({type}) => ({type})),
+        network_events: vp.network_events.map(() => ({})),
+        dom_summary: vp.dom_summary && { body_text_length: vp.dom_summary.body_text_length,
+          error: vp.dom_summary.error },
+      }] };
+    } catch {
+      retire = true;
+      return { duration_ms: Date.now() - started, viewports: [] };
+    }
+  }));
+  if (retire || !browser.isConnected() || browser.contexts().length) await host.close();
+  return { jobs: results, metadata: { contexts_created: stats.contexts_created,
+    pages_captured: results.filter(r => r.viewports[0]?.dom_summary && !r.viewports[0].dom_summary.error).length } };
+}
+
 async function serve(socketPath, { idleMs = 60000 } = {}) {
   const host = new BrowserHost();
   const sockets = new Set();
@@ -33,10 +71,15 @@ async function serve(socketPath, { idleMs = 60000 } = {}) {
     });
     socket.on('error', () => {});
     socket.setTimeout(180000, () => socket.destroy());
-    let input = Buffer.allocUnsafe(MAX_REQUEST_BYTES), bytes = 0, accepted = false;
+    let input = Buffer.allocUnsafe(4096), bytes = 0, accepted = false;
     socket.on('data', async chunk => {
       if (accepted) return socket.destroy();
       if (bytes + chunk.length > MAX_REQUEST_BYTES) return socket.destroy();
+      if (bytes + chunk.length > input.length) {
+        const larger = Buffer.allocUnsafe(Math.min(MAX_REQUEST_BYTES, Math.max(input.length * 2, bytes + chunk.length)));
+        input.copy(larger, 0, 0, bytes);
+        input = larger;
+      }
       chunk.copy(input, bytes);
       bytes += chunk.length;
       if (!chunk.includes(10)) return;
@@ -49,11 +92,12 @@ async function serve(socketPath, { idleMs = 60000 } = {}) {
         const opts = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(input.subarray(0, bytes)));
         input = null;
         if (!opts || typeof opts.url !== 'string' || !Array.isArray(opts.viewports)) throw new Error('Invalid job');
-        const result = await require('./browser-bridge').capture(opts, host);
+        const bridge = require('./browser-bridge');
+        const result = opts.crawlJobs ? await captureLeaves(opts, host) : await bridge.capture(opts, host);
         contexts += result.metadata.contexts_created || 0;
         pages += result.metadata.pages_captured || 0;
         result.metadata.session = { browser_launches: host.launches, contexts_created: contexts, pages_captured: pages };
-        socket.end(serializeResult(result).json);
+        socket.end(opts.crawlJobs ? serializeResult(result).json : bridge.serializeCapture(result, opts).json);
       } catch (_) {
         socket.end(JSON.stringify({ viewports: [], provider_errors: ['Browser session capture failed'] }));
       } finally { ownsJob = false; busy = false; idle(); }

@@ -37,6 +37,14 @@ export func run_provider(url, config, out_dir) {
 
 	if is_trueish(has_key(config, "allow_external")) && is_trueish(config["allow_external"]) { bridge_args = append(bridge_args, "--allow-external") }
 
+	# Keep the bridge's full link capture and evidence bounds. Only the
+	# link checker and crawl queue consume the actual anchor records.
+	check_links := is_trueish(has_key(config, "check_links")) && is_trueish(config["check_links"])
+	crawl := is_trueish(has_key(config, "crawl")) && is_trueish(config["crawl"])
+	if is_falseish(check_links) && is_falseish(crawl) {
+		bridge_args = append(bridge_args, "--link-counts-only")
+	}
+
 	# Extra evidence horizon; shared readiness handles activity quiet.
 	if is_trueish(has_key(config, "settle_ms")) {
 		bridge_args = append(bridge_args, "--settle-ms")
@@ -104,6 +112,15 @@ export func run_provider(url, config, out_dir) {
 	if is_trueish(config["verbose"]) {
 		print_lens_info("Running browser bridge...")
 		print_lens_info(redacted_bridge_command_for_display(bridge_args))
+	}
+
+	# Batches are private to the owned session. Never replay a partial
+	# batch or print a job list (it may contain query parameters).
+	if is_trueish(has_key(config, "crawl_jobs")) {
+		bridge_args = append(bridge_args, "--crawl-jobs")
+		bridge_args = append(bridge_args, to_json(config["crawl_jobs"]))
+		batch := spawn_process(bridge_args, { "timeout_ms": 180000, "max_output_bytes": browser_result_max_bytes() })
+		return parse_browser_result(batch.stdout, batch.stdout_truncated)
 	}
 
 	# Run the bridge. Headless Chromium launches can fail transiently

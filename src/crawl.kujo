@@ -251,7 +251,12 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 		frontier = enqueue_candidates(frontier, collect_queue_candidates(start_result, start_url, visited, frontier, max_pages), 1, visited, max_depth, max_pages)
 	}
 
+	# Batch only terminal siblings. Earlier levels finish before their
+	# children, and queue order still determines output and severity.
+	width := leaf_width(config)
 	mut fi := 0
+	mut batch := array()
+	mut next_job := 0
 	while fi < len(frontier) {
 		if len(visited) >= max_pages {
 			fi = len(frontier) + 1
@@ -263,7 +268,19 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 
 			if is_falseish(contains_url(visited, page_url)) {
 				visited = append(visited, page_url)
-				result := crawl_capture_page(page_url, depth, config, out_dir, len(visited))
+				if width > 1 && next_job >= len(batch) && fi < len(frontier) && (depth >= max_depth || len(frontier) >= max_pages - 1) {
+					group := capture_leaves(frontier, fi - 1, width, config, out_dir)
+					batch = group["jobs"]
+					next_job = 0
+					if is_trueish(has_key(group, "metadata")) { runtime_meta = group["metadata"] }
+				}
+				mut result := {}
+				if next_job < len(batch) {
+					result = summarize_capture(page_url, depth, batch[next_job])
+					next_job = next_job + 1
+				} else {
+					result = crawl_capture_page(page_url, depth, config, out_dir, len(visited))
+				}
 				page_provider := result["provider_result"]
 				if is_trueish(has_key(page_provider, "duration_ms")) { capture_ms = capture_ms + page_provider["duration_ms"] }
 				if is_trueish(has_key(page_provider, "metadata")) { runtime_meta = page_provider["metadata"] }
@@ -299,7 +316,10 @@ func crawl_capture_page(page_url, depth, config, out_dir, seq) {
 		create_dir(page_out + "/screenshots")
 	}
 
-	presult := run_provider(page_url, config, page_out)
+	return summarize_capture(page_url, depth, run_provider(page_url, config, page_out))
+}
+
+func summarize_capture(page_url, depth, presult) {
 	if is_trueish(provider_failed(presult)) {
 		blocked_assess := { "critical": 0, "error": 1, "warning": 0, "info": 0 }
 		return { "summary": page_summary(page_url, depth, "error", blocked_assess), "worst": "error", "ok": false, "provider_result": presult }
@@ -312,4 +332,40 @@ func crawl_capture_page(page_url, depth, config, out_dir, seq) {
 		"ok": true,
 		"provider_result": presult
 	}
+}
+
+func leaf_width(config) {
+	socket := env("LENS_SESSION_SOCKET")
+	if type(socket) != "string" || socket == "" { return 1 }
+	if len(config["viewports"]) != 1 || is_trueish(config["allow_external"]) || config["auth_file"] != "" { return 1 }
+	limit := config["max_concurrency"]
+	if limit == 0 { return 2 }
+	if limit > 4 { return 4 }
+	return limit
+}
+
+func capture_leaves(frontier, start, width, config, out_dir) {
+	mut jobs := array()
+	mut i := start
+	while i < len(frontier) && len(jobs) < width && frontier[i]["depth"] == frontier[start]["depth"] {
+		url := to_string(frontier[i]["url"])
+		vd := validate_url(url, config["allow_external"])
+		if is_falseish(vd["valid"]) { return { "jobs": array() } }
+		jobs = append(jobs, { "url": url, "dir": out_dir + "/pages/" + to_string(i + 2) + "/screenshots" })
+		i = i + 1
+	}
+	if len(jobs) < 2 || len(to_json(jobs)) > 24000 { return { "jobs": array() } }
+	for job in jobs {
+		if is_falseish(path_exists(job["dir"])) { create_dir(job["dir"]) }
+	}
+	mut options := config
+	options["crawl_jobs"] = jobs
+	group := run_provider(jobs[0]["url"], options, out_dir)
+	if is_trueish(has_key(group, "jobs")) && type(group["jobs"]) == "array" && len(group["jobs"]) == len(jobs) {
+		return group
+	}
+	# The host may have visited some URLs. Mark the batch failed without replay.
+	mut failed := array()
+	for job in jobs { failed = append(failed, { "viewports": array() }) }
+	return { "jobs": failed }
 }

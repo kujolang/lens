@@ -430,3 +430,62 @@ test('readiness observes its minimum horizon without premature browser round tri
     assert.equal(evaluations,1);
   } finally {observer.dispose();}
 });
+
+test('session batches keep sibling order, bound concurrency and retire failed contexts', async t => {
+  const bridge = require('../browser-bridge');
+  const dir = fs.mkdtempSync('/tmp/lens-batch-test-');
+  const socketPath = path.join(dir,'runtime.sock');
+  const service = await require('../session').serve(socketPath);
+  const request = opts => new Promise((resolve, reject) => {
+    const socket = require('node:net').createConnection(socketPath);
+    let data = '';
+    socket.setEncoding('utf8');
+    socket.on('connect', () => socket.write(JSON.stringify(opts)+'\n'));
+    socket.on('error', reject);
+    socket.on('data', chunk => { data += chunk; });
+    socket.on('end', () => resolve(JSON.parse(data)));
+  });
+  try {
+    let retired = 0;
+    const browser = { contexts: () => [], isConnected: () => true };
+    t.mock.method(service.host, 'acquire', async () => browser);
+    t.mock.method(service.host, 'close', async () => { retired++; });
+    const jobs = ['a','b'].map(name => ({url:'http://localhost/'+name,dir}));
+    // Exceed the small request allocation to exercise growth without
+    // needing a large DOM or oversized artifact.
+    const opts = {...parseArgs(),url:jobs[0].url,viewports:['desktop'],crawlJobs:jobs,padding:'x'.repeat(70000)};
+    for (const extra of [{authFile:'private'}, {allowExternal:true}, {maxConcurrency:1},
+                         {viewports:['desktop','mobile']}, {crawlJobs:[...jobs,...jobs,...jobs]}]) {
+      assert.ok((await request({...opts,...extra})).provider_errors.length);
+    }
+    assert.equal(service.host.acquire.mock.callCount(),0);
+    const order = [];
+    t.mock.method(bridge, 'captureViewport', async (b,url,v,timeout,output,options) => {
+      options.captureStats.contexts_created++;
+      if (url === jobs[0].url) await new Promise(resolve => setImmediate(resolve));
+      order.push(url);
+      if (url === jobs[1].url) throw Error('failed viewport');
+      return {dom_summary:{body_text_length:42},console_messages:[{type:'error',text:'private'}],
+        network_events:[{url:'private'}],screenshot:'proof.png'};
+    });
+    const result = await request(opts);
+    assert.deepEqual(order, [jobs[1].url,jobs[0].url]);
+    assert.deepEqual(result.jobs[0].viewports[0].console_messages,[{type:'error'}]);
+    assert.equal(result.jobs[0].viewports[0].network_events.length,1);
+    assert.deepEqual(result.jobs[1].viewports,[]);
+    assert.equal(result.metadata.session.contexts_created,2);
+    assert.equal(result.metadata.session.pages_captured,1);
+    assert.equal(retired,1);
+    // Repeated malformed jobs should never acquire a browser or retain
+    // accepted clients. The next well-formed job must still be served.
+    for (let i = 0; i < 1000; i++) {
+      const invalid = await request({url:opts.url,viewports:opts.viewports,crawlJobs:[]});
+      assert.equal(invalid.provider_errors.length,1);
+    }
+    assert.equal(service.host.acquire.mock.callCount(),1);
+    assert.equal((await request(opts)).metadata.session.contexts_created,4);
+  } finally {
+    await service.close();
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});

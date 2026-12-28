@@ -182,3 +182,15 @@ test('browser-bridge caps captured links while preserving DOM order', { skip: pr
     await instance.close();
   }
 });
+
+test('ordinary checks omit link records only after enforcing the full evidence budget', () => {
+  const links = Array.from({length:3500}, (_,i) => ({href:'/page/'+i,text:'Page '+i}));
+  const result = {viewports:[{links,dom_summary:{link_count:3500},evidence_limits:{dropped_links:0}}]};
+  const full = browser.serializeCapture(result, {});
+  const compact = browser.serializeCapture(result, {linkCountsOnly:true});
+  assert.deepStrictEqual(JSON.parse(full.json), result);
+  assert.deepStrictEqual(JSON.parse(compact.json).viewports[0], {...result.viewports[0],links:[]});
+  assert.ok(compact.json.length < full.json.length / 100);
+  const large = {viewports:[{links:[{text:'x'.repeat(16*1024*1024)}]}]};
+  assert.equal(browser.serializeCapture(large, {linkCountsOnly:true}).exceeded,true);
+});

@@ -116,7 +116,7 @@ def main():
             run('inspect', url+'/oversized', '--out', str(work/'oversized-inspect'), allowed=(1,))
             assert json.loads((work/'oversized-inspect/elements.json').read_text())['evidence_limits']['byte_limit_reached']
             passed+=1
-            large = run('check',url+'/large-bridge-result','--json','--verbose','--out',str(work/'large-bridge'))
+            large = run('check',url+'/large-bridge-result','--crawl','--max-pages','1','--json','--verbose','--out',str(work/'large-bridge'))
             assert json.loads(large.stdout)['status'] == 'PASS'
             assert 'Running browser bridge' in large.stderr
             passed+=1
@@ -157,6 +157,16 @@ def main():
             assert [p['url'].split('/')[-1] for p in crawl['pages']]==['many-links',*map(str,range(9))]
             assert crawl['runtime']['session']['browser_launches']==1,crawl['runtime']
             assert crawl['runtime']['session']['contexts_created']==10
+            assert crawl['runtime']['session']['pages_captured']==10
+            for seq in range(2,11):
+                assert (work/f'crawl/pages/{seq}/screenshots/desktop.png').stat().st_size > 0
+            run('check',url+'/many-links','--quick','--crawl','--max-pages','10',
+                '--max-concurrency','1','--out',str(work/'serial'))
+            serial=json.loads((work/'serial/crawl.json').read_text())
+            assert serial['pages']==crawl['pages']
+            for seq in range(2,11):
+                shot = f'pages/{seq}/screenshots/desktop.png'
+                assert (work/'serial'/shot).read_bytes()==(work/'crawl'/shot).read_bytes()
             passed+=1
             config=work/'crawl.toml'
             config.write_text('crawl = true\nmax_pages = 3\nmax_depth = 1\n')
@@ -169,6 +179,11 @@ def main():
             tree=json.loads((work/'tree/crawl.json').read_text())
             assert [p['url'].removeprefix(url) for p in tree['pages']]==['/tree','/tree/a/','/broken','/tree/b','/tree/a/child']
             assert tree['pages'][2]['error']>0
+            run('check',url+'/tree','--quick','--crawl','--max-depth','1','--max-pages','4',
+                '--max-concurrency','3','--out',str(work/'leaves'),allowed=(1,))
+            leaves=json.loads((work/'leaves/crawl.json').read_text())
+            assert leaves['pages']==tree['pages'][:4]
+            assert leaves['runtime']['session']['contexts_created']==4
             assert tree['runtime']['session']['browser_launches']==1
             assert json.loads((work/'tree/lens-report.json').read_text())['status']=='FAIL'
             passed+=1
