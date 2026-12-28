@@ -1,0 +1,15 @@
+Your agent built the checkout. Can mobile shoppers reach the button?
+
+Lens checks your page in a real browser.
+
+Run one command at desktop and phone widths.
+
+On the phone, the checkout bar spills off the screen.
+
+Lens measures the overflow. A hundred and thirty pixels.
+
+Your agent reads the report and fixes the width.
+
+Run Lens again. Now the whole button fits.
+
+Lens. Built with Kujo.

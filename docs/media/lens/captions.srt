@@ -1,0 +1,36 @@
+1
+00:00:00,080 --> 00:00:03,950
+Your agent built the checkout.
+Can mobile shoppers reach the button?
+
+2
+00:00:04,480 --> 00:00:07,033
+Lens checks your page in a real browser.
+
+3
+00:00:08,370 --> 00:00:11,543
+Run one command at
+desktop and phone widths.
+
+4
+00:00:12,460 --> 00:00:15,799
+On the phone, the checkout
+bar spills off the screen.
+
+5
+00:00:16,900 --> 00:00:20,722
+Lens measures the overflow.
+A hundred and thirty pixels.
+
+6
+00:00:21,000 --> 00:00:23,906
+Your agent reads the report
+and fixes the width.
+
+7
+00:00:25,050 --> 00:00:28,192
+Run Lens again. Now the whole button fits.
+
+8
+00:00:29,280 --> 00:00:31,515
+Lens. Built with Kujo.
