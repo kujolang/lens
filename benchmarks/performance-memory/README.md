@@ -131,3 +131,22 @@ visual comparison path. Run a fixture server with
 Each checkout creates an independent baseline before timing. The
 script requires a passing verdict, recorded accessibility and metrics
 timings, one captured page, no visual difference and identical PNGs.
+
+`flow-control.jsonl` repeats the one-click case of bench-runtime.py in
+alternating order using the same Handler, ten pairs, the same visit and
+click steps, a 10,000 ms flow timeout, and the direct flow-bridge.js
+command in each checkout. Both steps must pass. These are diagnostic
+samples of identical production code, useful for assessing host variance.
+
+`direct-small.jsonl` and `host-confirm.jsonl` repeat the direct and Lens
+host commands with the same `--semi-space 4` option on **both** runs.
+`quick-controls.jsonl` uses bench-crawl.py with
+`--cases image-heavy late-network many-links --iterations 10`.
+
+`trivial-confirm.jsonl` adds twenty alternating quick checks with
+`--cases trivial --iterations 20`. [Distribution table](distribution.tsv)
+includes min, median, p90, p95, max and population standard deviation in the
+raw units above, rounded to three decimals. It uses bench-summary.py on
+the host, paired CLI and runtime receipts and the same summarizer on
+wall times from the evidence and one-click control pairs. Rows with one
+observation describe a single diagnostic and cannot estimate variance.
