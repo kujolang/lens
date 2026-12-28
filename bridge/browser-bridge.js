@@ -21,7 +21,7 @@
 
 const { Timings, launchBrowser, closeContext, withDeadline } = require('./runtime');
 const { readAuthState } = require('./input');
-const { pushBounded, evaluateBounded, finishEvidence, serializeResult } = require('./evidence');
+const { COLLECTION_BYTES, pushBounded, evaluateBounded, finishEvidence, serializeResult } = require('./evidence');
 const { createContext } = require('./network-policy');
 const { observeReadiness } = require('./readiness');
 const path = require('path');
@@ -32,14 +32,15 @@ const path = require('path');
 const MAX_CONSOLE_MESSAGES = 1000;
 const MAX_NETWORK_EVENTS = 2000;
 const MAX_CAPTURED_LINKS = 5000;
+// Keep projected bytes outside the public result while the viewport is live.
+const reservedLinkBytes = new WeakMap();
 const MAX_VIEWPORT_DIMENSION = 4096;
 
 
 
 // ── CLI argument parsing ──────────────────────────────────────────────
 
-function parseArgs() {
-  const args = process.argv.slice(2);
+function parseArgs(args = process.argv.slice(2)) {
   const opts = {
     url: '',
     viewports: ['desktop', 'mobile'],
@@ -68,6 +69,7 @@ function parseArgs() {
       case '--crawl-jobs':
         opts.crawlJobs = JSON.parse(args[++i]);
         break;
+      case '--link-hrefs-only': opts.linkHrefsOnly = true; break;
       case '--link-counts-only': opts.linkCountsOnly = true; break;
       case '--allow-external': opts.allowExternal = true; break;
       case '--url':
@@ -433,9 +435,11 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
     // Capture DOM summary
     let domSummary = null;
     try {
-      domSummary = await timings.measure('dom_capture_ms', () => evaluateBounded(page, () => {
+      domSummary = await timings.measure('dom_capture_ms', () => evaluateBounded(page, terminal => {
         const body = document.body;
         const bodyText = body ? body.innerText : '';
+        // Terminal crawl summaries only consume the rendered text length.
+        if (terminal) return { body_text_length: bodyText.length };
         return {
           viewport: '', // filled by caller
           url: window.location.href,
@@ -483,7 +487,7 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
             };
           })(),
         };
-      }), timeoutMs);
+      }, !!opts?.terminal), timeoutMs);
       domSummary.viewport = viewportName;
       domSummary.url = url;
     } catch (err) {
@@ -510,11 +514,27 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
     }
 
     // Capture links
-    let links = [];
-    try {
-      links = await timings.measure('link_capture_ms', () => evaluateBounded(page, COLLECT_LINKS, MAX_CAPTURED_LINKS), timeoutMs);
-    } catch (_) {
-      links = [];
+    let links = [], linkCount = 0, reserved = 0;
+    if (!opts?.terminal) {
+      try {
+        const projection = opts?.linkCountsOnly ? 'count' : opts?.linkHrefsOnly ? 'href' : null;
+        const collected = await timings.measure('link_capture_ms',
+          () => evaluateBounded(page, COLLECT_LINKS, MAX_CAPTURED_LINKS, projection), timeoutMs);
+        if (projection) {
+          const { count, bytes, records } = collected;
+          if (!Number.isInteger(count) || count < 0 || count > MAX_CAPTURED_LINKS ||
+              !Number.isInteger(bytes) || bytes < 2 || bytes > COLLECTION_BYTES ||
+              !Array.isArray(records) || records.length !== (projection === 'href' ? count : 0)) {
+            throw Error('Invalid link projection');
+          }
+          linkCount = count;
+          links = records;
+          reserved = Math.max(0, bytes - Buffer.byteLength(JSON.stringify(records)));
+        } else {
+          links = collected;
+          linkCount = links.length;
+        }
+      } catch (_) { /* A failed collection counts as zero captured links. */ }
     }
 
     // Performance metrics (Phase 2.1), only when requested and navigated.
@@ -535,7 +555,7 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
     const contextClosed = await timings.measure('context_close_ms', () => closeContext(context, timeoutMs));
     closed = true;
 
-    return finishEvidence({
+    const viewport = finishEvidence({
       timings: timings.finish(),
       context_cleanup_failed: !contextClosed,
       readiness: ready,
@@ -559,10 +579,12 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
         dropped_console_messages: droppedConsoleMessages,
         dropped_network_events: droppedNetworkEvents,
         dropped_links: domSummary && Number.isFinite(domSummary.link_count)
-          ? Math.max(0, domSummary.link_count - links.length)
+          ? Math.max(0, domSummary.link_count - linkCount)
           : 0,
       },
     }, page, [consoleMessages, networkEvents]);
+    if (reserved) reservedLinkBytes.set(viewport, reserved);
+    return viewport;
   } finally {
     if (readiness) readiness.dispose();
     if (!closed) await closeContext(context, timeoutMs);
@@ -721,7 +743,8 @@ async function capture(opts, host = null) {
 // Apply the full result budget before removing unused transport fields.
 // Direct bridge consumers still receive every captured link by default.
 function serializeCapture(result, opts) {
-  const full = serializeResult(result);
+  const reserved = result.viewports.reduce((sum, vp) => sum + (reservedLinkBytes.get(vp) || 0), 0);
+  const full = serializeResult(result, reserved);
   if (full.exceeded || !opts.linkCountsOnly || !result.viewports.some(v => v.links?.length)) return full;
   return serializeResult({ ...result, viewports: result.viewports.map(v => ({ ...v, links: [] })) });
 }

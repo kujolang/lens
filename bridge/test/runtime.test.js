@@ -95,6 +95,32 @@ test('real browser runtime evidence, flows, and isolation', browserTests, async 
         assert.equal(host.browser.contexts().length, 0);
       });
     }
+    await t.test('terminal pages retain late errors without link or layout discovery', async () => {
+      const vp = await captureViewport(await host.acquire(), url + '/late-console', 'desktop', 4000, '',
+        { ...parseArgs(), terminal: true });
+      assert.equal(vp.dom_summary.body_text_length, 'Ready\nAdvanceNext'.length);
+      assert.equal(vp.dom_summary.overflow_elements, undefined);
+      assert.deepEqual(vp.links, []);
+      assert.equal(vp.timings.link_capture_ms, undefined);
+      assert.ok(vp.console_messages.some(x => x.text === 'Late fixture error'));
+    });
+    await t.test('count-only projection charges original bytes and reports hidden links', async () => {
+      const options = { ...parseArgs(), viewports: ['desktop'], readySelector: 'h1',
+        url: 'data:text/html,<h1>Links</h1><a hidden href="/hide">Hidden</a><a href="/show">Visible</a>' };
+      const full = await capture(options, host);
+      const compact = await capture({ ...options, linkCountsOnly: true }, host);
+      const hrefs = await capture({ ...options, linkHrefsOnly: true }, host);
+      assert.deepEqual(hrefs.viewports[0].links, [{ href: '/show' }]);
+      const vp = compact.viewports[0];
+      assert.equal(full.viewports[0].links.length, 1);
+      assert.deepEqual(vp.links, []);
+      assert.equal(vp.evidence_limits.dropped_links, 1);
+      assert.deepEqual(vp.evidence_limits, full.viewports[0].evidence_limits);
+      const { serializeCapture } = require('../browser-bridge');
+      const testResult = { viewports: [vp], padding: '' };
+      testResult.padding = 'x'.repeat(16 * 1024 * 1024 - Buffer.byteLength(JSON.stringify(testResult)));
+      assert.equal(serializeCapture(testResult, { linkCountsOnly: true }).exceeded, true);
+    });
     await t.test('explicit readiness selector', async () => {
       const result = await capture({ ...parseArgs(), url, viewports: ['desktop'], readySelector: 'h1' }, host);
       assert.equal(result.viewports[0].readiness.reason, 'explicit-selector');
@@ -495,4 +521,23 @@ test('session batches keep sibling order, bound concurrency and retire failed co
     await service.close();
     fs.rmSync(dir,{recursive:true,force:true});
   }
+});
+
+test('owned session keeps invalid and oversized requests out of CLI output', () => {
+  const child = `
+    const prefix = process.env.LENS_SESSION_PIPE;
+    console.log('ordinary output');
+    console.log(prefix + 'private-marker');
+    console.log(prefix + 'private-marker'.repeat(100000));
+    let count = 0;
+    require('node:readline').createInterface({input: process.stdin}).on('line', line => {
+      if (JSON.parse(line).provider_errors.length !== 1) process.exit(1);
+      if (++count === 2) process.exit(0);
+    });
+  `;
+  const p = require('node:child_process').spawnSync(process.execPath,
+    [require.resolve('../session'), process.execPath, '-e', child], {encoding:'utf8', timeout:10000});
+  assert.equal(p.status, 0);
+  assert.equal(p.stdout, 'ordinary output\n');
+  assert.equal(p.stderr, '');
 });

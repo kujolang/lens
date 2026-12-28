@@ -71,8 +71,8 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='lens-cli-e2e-') as tmp:
             work=Path(tmp)
-            def run(*args,allowed=(0,),cwd=ROOT):
-                p=subprocess.run([str(ROOT/'lens'),*args],cwd=cwd,capture_output=True,text=True,timeout=120)
+            def run(*args,allowed=(0,),cwd=ROOT,env=None):
+                p=subprocess.run([str(ROOT/'lens'),*args],cwd=cwd,env=env,capture_output=True,text=True,timeout=120)
                 assert p.returncode in allowed, (args[0],p.returncode,p.stdout,p.stderr)
                 assert 'PRIVATE_SECRET_123' not in p.stdout+p.stderr
                 return p
@@ -151,7 +151,15 @@ def main():
             assert all(item['diff_path'] == '' for item in json.loads((work/'compare/visual-diffs.json').read_text()))
             assert not any(str(item).endswith('diffs/desktop.diff.png') for item in json.loads((work/'compare/lens-report.json').read_text())['artifacts'])
             passed+=1
-            run('check',url+'/many-links','--quick','--crawl','--max-pages','10','--out',str(work/'crawl'))
+            # Count Node launches without recording URLs, paths or secrets.
+            shim = work/'node'
+            shim.write_text('#!/bin/sh\necho node >> "$LENS_TEST_LOG"\nexec "$LENS_REAL_NODE" "$@"\n')
+            shim.chmod(0o700)
+            launches = work/'node.log'
+            env = dict(os.environ, PATH=str(work)+os.pathsep+os.environ['PATH'],
+                       LENS_TEST_LOG=str(launches), LENS_REAL_NODE=shutil.which('node'))
+            run('check',url+'/many-links','--quick','--crawl','--max-pages','10','--out',str(work/'crawl'),env=env)
+            assert launches.read_text().splitlines() == ['node']
             crawl=json.loads((work/'crawl/crawl.json').read_text())
             assert crawl['visited_count']==10
             assert [p['url'].split('/')[-1] for p in crawl['pages']]==['many-links',*map(str,range(9))]

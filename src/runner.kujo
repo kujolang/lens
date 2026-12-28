@@ -221,8 +221,7 @@ export func run(argv) {
 	# Pre-check: verify Node.js is available.
 	# spawn_process throws an uncatchable VM error if the binary is
 	# missing, so we check first for a better error message.
-	node_check := spawn_process(array("node", "--version"))
-	if is_falseish(node_check.success) {
+	if is_falseish(node_available()) {
 		print_browser_node_error()
 		meta := {
 			"status": "FAIL",
@@ -2247,6 +2246,9 @@ func write_metadata_file(config, meta, check_results, out_dir, provider_meta) {
 # spawn_process raises an uncatchable error if the binary is missing, so
 # callers that can degrade gracefully should gate on this first.
 func node_available() {
+	available := env("LENS_NODE_AVAILABLE")
+	if available == "1" { return true }
+	if available == "0" { return false }
 	check := spawn_process(array("node", "--version"))
 	return is_trueish(check.success)
 }

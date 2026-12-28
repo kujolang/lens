@@ -101,9 +101,9 @@ function pushBounded(items, value, limit) {
   state.bytes += size; items.push(bounded.value); return true;
 }
 function collectionStats(items) { return collections.get(items) || { omitted_strings: 0, omitted_items: 0 }; }
-function serializeResult(result) {
+function serializeResult(result, reservedBytes = 0) {
   const json = JSON.stringify(result);
-  if (Buffer.byteLength(json) <= RESULT_BYTES) return { json, exceeded: false };
+  if (Buffer.byteLength(json) + reservedBytes <= RESULT_BYTES) return { json, exceeded: false };
   const message = 'Lens result exceeds the 16 MiB evidence limit; reduce the capture scope.';
   return {
     json: JSON.stringify({ error: message, message, viewports: [], provider_errors: [message] }),
@@ -112,12 +112,18 @@ function serializeResult(result) {
 }
 module.exports = { STRING_BYTES, COLLECTION_BYTES, RESULT_BYTES, OMITTED, boundEvidence, pushBounded, collectionStats, serializeResult };
 
-async function evaluateBounded(page, collector, argument) {
+async function evaluateBounded(page, collector, argument, projectionMode = null) {
   // Only repository-owned function source is compiled; page data is passed as
   // Playwright's separate serialized argument, never interpolated as code.
   const projection = new Function('input', `return (async () => {
     const value = await (${collector.toString()})(input);
-    return (${boundEvidence.toString()})(value);
+    const projection = (${boundEvidence.toString()})(value);
+    if (${projectionMode === 'count' || projectionMode === 'href'}) {
+      const links = projection.value;
+      projection.value = { count: links.length, bytes: projection.bytes,
+        records: ${projectionMode === 'href'} ? links.map(({ href }) => ({ href })) : [] };
+    }
+    return projection;
   })()`);
   const result = await page.evaluate(projection, argument);
   if (result.omitted_strings || result.omitted_items) page.evidenceLimitReached = true;

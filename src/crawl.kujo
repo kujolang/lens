@@ -139,18 +139,6 @@ export func assess_page(provider_result) {
 	}
 }
 
-# Whether a value is already present in an array (linear; crawl sets are small).
-func contains_url(arr, url) {
-	mut idx := 0
-	while idx < len(arr) {
-		if to_string(arr[idx]) == url {
-			return true
-		}
-		idx = idx + 1
-	}
-	return false
-}
-
 # Membership is indexed separately. Only the ordered frontier drives visits.
 func queue_index(visited, frontier) {
 	mut seen := {}
@@ -266,30 +254,29 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 			depth := to_int(to_string(item["depth"]))
 			fi = fi + 1
 
-			if is_falseish(contains_url(visited, page_url)) {
-				visited = append(visited, page_url)
-				if width > 1 && next_job >= len(batch) && fi < len(frontier) && (depth >= max_depth || len(frontier) >= max_pages - 1) {
-					group := capture_leaves(frontier, fi - 1, width, config, out_dir)
-					batch = group["jobs"]
-					next_job = 0
-					if is_trueish(has_key(group, "metadata")) { runtime_meta = group["metadata"] }
-				}
-				mut result := {}
-				if next_job < len(batch) {
-					result = summarize_capture(page_url, depth, batch[next_job])
-					next_job = next_job + 1
-				} else {
-					result = crawl_capture_page(page_url, depth, config, out_dir, len(visited))
-				}
-				page_provider := result["provider_result"]
-				if is_trueish(has_key(page_provider, "duration_ms")) { capture_ms = capture_ms + page_provider["duration_ms"] }
-				if is_trueish(has_key(page_provider, "metadata")) { runtime_meta = page_provider["metadata"] }
-				pages = append(pages, result["summary"])
-				worst = worse_of(worst, to_string(result["worst"]))
-				if is_trueish(result["ok"]) && depth < max_depth {
-					cands := collect_queue_candidates(result["provider_result"], page_url, visited, frontier, max_pages)
-					frontier = enqueue_candidates(frontier, cands, depth + 1, visited, max_depth, max_pages)
-				}
+			# enqueue_candidates deduplicates the entire lifetime frontier.
+			visited = append(visited, page_url)
+			if width > 1 && next_job >= len(batch) && (depth >= max_depth || len(frontier) >= max_pages - 1) {
+				group := capture_leaves(frontier, fi - 1, width, config, out_dir)
+				batch = group["jobs"]
+				next_job = 0
+				if is_trueish(has_key(group, "metadata")) { runtime_meta = group["metadata"] }
+			}
+			mut result := {}
+			if next_job < len(batch) {
+				result = summarize_capture(page_url, depth, batch[next_job])
+				next_job = next_job + 1
+			} else {
+				result = crawl_capture_page(page_url, depth, config, out_dir, len(visited))
+			}
+			page_provider := result["provider_result"]
+			if is_trueish(has_key(page_provider, "duration_ms")) { capture_ms = capture_ms + page_provider["duration_ms"] }
+			if is_trueish(has_key(page_provider, "metadata")) { runtime_meta = page_provider["metadata"] }
+			pages = append(pages, result["summary"])
+			worst = worse_of(worst, to_string(result["worst"]))
+			if is_trueish(result["ok"]) && depth < max_depth && len(frontier) < max_pages - 1 {
+				cands := collect_queue_candidates(result["provider_result"], page_url, visited, frontier, max_pages)
+				frontier = enqueue_candidates(frontier, cands, depth + 1, visited, max_depth, max_pages)
 			}
 		}
 	}
@@ -336,7 +323,10 @@ func summarize_capture(page_url, depth, presult) {
 
 func leaf_width(config) {
 	socket := env("LENS_SESSION_SOCKET")
-	if type(socket) != "string" || socket == "" { return 1 }
+	if type(socket) != "string" || socket == "" {
+		frame := env("LENS_SESSION_PIPE")
+		if type(frame) != "string" || frame == "" { return 1 }
+	}
 	if len(config["viewports"]) != 1 || is_trueish(config["allow_external"]) || config["auth_file"] != "" { return 1 }
 	limit := config["max_concurrency"]
 	# Amortize one client over four pages without adding a renderer.
@@ -355,7 +345,7 @@ func capture_leaves(frontier, start, width, config, out_dir) {
 		jobs = append(jobs, { "url": url, "dir": out_dir + "/pages/" + to_string(i + 2) + "/screenshots" })
 		i = i + 1
 	}
-	if len(jobs) < 2 || len(to_json(jobs)) > 24000 { return { "jobs": array() } }
+	if len(jobs) == 0 || len(to_json(jobs)) > 24000 { return { "jobs": array() } }
 	for job in jobs {
 		if is_falseish(path_exists(job["dir"])) { create_dir(job["dir"]) }
 	}

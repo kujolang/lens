@@ -41,8 +41,12 @@ export func run_provider(url, config, out_dir) {
 	# link checker and crawl queue consume the actual anchor records.
 	check_links := is_trueish(has_key(config, "check_links")) && is_trueish(config["check_links"])
 	crawl := is_trueish(has_key(config, "crawl")) && is_trueish(config["crawl"])
-	if is_falseish(check_links) && is_falseish(crawl) {
-		bridge_args = append(bridge_args, "--link-counts-only")
+	if is_falseish(check_links) {
+		if is_trueish(crawl) {
+			bridge_args = append(bridge_args, "--link-hrefs-only")
+		} else {
+			bridge_args = append(bridge_args, "--link-counts-only")
+		}
 	}
 
 	# Extra evidence horizon; shared readiness handles activity quiet.
@@ -119,6 +123,16 @@ export func run_provider(url, config, out_dir) {
 	if is_trueish(has_key(config, "crawl_jobs")) {
 		bridge_args = append(bridge_args, "--crawl-jobs")
 		bridge_args = append(bridge_args, to_json(config["crawl_jobs"]))
+	}
+
+	# The launcher already owns a Node host. Its private pipes carry one
+	# request and one bounded response at a time, including watch iterations.
+	frame := env("LENS_SESSION_PIPE")
+	if type(frame) == "string" && frame != "" {
+		reply := input(frame + to_json(bridge_args) + "\n")
+		return parse_provider_output(reply)
+	}
+	if is_trueish(has_key(config, "crawl_jobs")) {
 		mut deadline := 180000
 		if config["max_concurrency"] == 0 { deadline = deadline * len(config["crawl_jobs"]) }
 		batch := spawn_process(bridge_args, { "timeout_ms": deadline, "max_output_bytes": browser_result_max_bytes() })
