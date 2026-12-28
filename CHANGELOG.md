@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Avoid repeated crawl URL checks and skip duplicate hrefs after applying
+  the original evidence budgets. Keep duplicate link-check records in order.
+- Release unused event text on terminal crawl pages after charging the
+  original byte limits. Keep event counts and late errors.
+
 - Remove per-request Node launches from owned sessions. Release the bridge
   between explicit watches of at least 60 seconds without crawl or config.
   These watches use one-shot provider metadata.

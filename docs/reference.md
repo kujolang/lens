@@ -291,9 +291,12 @@ is possible (depth reached or the lifetime frontier is full). Each visit
 still gets a new browser context and screenshot directory. These terminal
 visits collect rendered text length, navigation and event evidence without
 scanning for further links or layout findings. The start page keeps its full
-QA checks. When link checks are disabled, discovery receives only bounded
-hrefs and ordinary checks retain counts. Both charge the full original link
-bytes against the result limit. Explicit
+QA checks. Terminal visits retain console types and network failure counts
+after charging the original event sizes. When link checks are disabled,
+discovery receives distinct hrefs in encounter order for each viewport.
+Ordinary checks retain counts. Both charge the full original link bytes
+against the result limit. Explicit link checks keep duplicate records and
+request each normalized destination once. Explicit
 `--max-concurrency 2` through `--max-concurrency 16` also allow overlapping
 those siblings, capped at four. Overlap can increase peak memory and request
 pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,

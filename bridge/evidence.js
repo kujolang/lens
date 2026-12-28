@@ -89,7 +89,7 @@ function boundEvidence(value, maxBytes = 1024 * 1024) {
 }
 
 const collections = new WeakMap();
-function pushBounded(items, value, limit) {
+function pushBounded(items, value, limit, project = null) {
   let state = collections.get(items);
   if (!state) { state = { bytes: 2, omitted_strings: 0, omitted_items: 0 }; collections.set(items, state); }
   if (items.length >= limit) { state.omitted_items++; return false; }
@@ -98,7 +98,10 @@ function pushBounded(items, value, limit) {
   state.omitted_items += bounded.omitted_items;
   const size = bounded.bytes + 1;
   if (state.bytes + size > COLLECTION_BYTES) { state.omitted_items++; return false; }
-  state.bytes += size; items.push(bounded.value); return true;
+  // Charge the full entry even when only a small projection is retained.
+  state.bytes += size;
+  items.push(project ? project(bounded.value) : bounded.value);
+  return true;
 }
 function collectionStats(items) { return collections.get(items) || { omitted_strings: 0, omitted_items: 0 }; }
 function serializeResult(result, reservedBytes = 0) {

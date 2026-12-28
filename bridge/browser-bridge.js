@@ -350,6 +350,10 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
     }
 
     // Collect console messages
+    // Terminal pages use event types and multiplicity only. Keep the
+    // original byte and item budgets, including oversized-string charges.
+    const consoleProjection = opts?.terminal ? ({ type }) => ({ type }) : null;
+    const failureProjection = opts?.terminal ? () => ({}) : null;
     const consoleMessages = [];
     let droppedConsoleMessages = 0;
     page.on('console', (msg) => {
@@ -364,11 +368,11 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
       if (loc && loc.url) {
         entry.location = `${loc.url}:${loc.lineNumber || 0}:${loc.columnNumber || 0}`;
       }
-      if (!pushBounded(consoleMessages, entry, MAX_CONSOLE_MESSAGES)) droppedConsoleMessages++;
+      if (!pushBounded(consoleMessages, entry, MAX_CONSOLE_MESSAGES, consoleProjection)) droppedConsoleMessages++;
     });
 
     page.on('pageerror', err => {
-      if (!pushBounded(consoleMessages, { type: 'error', text: err.message, timestamp: nowISO(), viewport: viewportName }, MAX_CONSOLE_MESSAGES)) droppedConsoleMessages++;
+      if (!pushBounded(consoleMessages, { type: 'error', text: err.message, timestamp: nowISO(), viewport: viewportName }, MAX_CONSOLE_MESSAGES, consoleProjection)) droppedConsoleMessages++;
     });
 
     // Collect network events (only failures and HTTP errors)
@@ -387,7 +391,7 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
           timestamp: nowISO(),
           viewport: viewportName,
         };
-        if (!pushBounded(networkEvents, entry, MAX_NETWORK_EVENTS)) droppedNetworkEvents++;
+        if (!pushBounded(networkEvents, entry, MAX_NETWORK_EVENTS, failureProjection)) droppedNetworkEvents++;
       }
     });
 
@@ -401,7 +405,7 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
         timestamp: nowISO(),
         viewport: viewportName,
       };
-      if (!pushBounded(networkEvents, entry, MAX_NETWORK_EVENTS)) droppedNetworkEvents++;
+      if (!pushBounded(networkEvents, entry, MAX_NETWORK_EVENTS, failureProjection)) droppedNetworkEvents++;
     });
 
     // Navigate

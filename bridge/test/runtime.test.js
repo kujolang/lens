@@ -102,7 +102,7 @@ test('real browser runtime evidence, flows, and isolation', browserTests, async 
       assert.equal(vp.dom_summary.overflow_elements, undefined);
       assert.deepEqual(vp.links, []);
       assert.equal(vp.timings.link_capture_ms, undefined);
-      assert.ok(vp.console_messages.some(x => x.text === 'Late fixture error'));
+      assert.ok(vp.console_messages.some(x => x.type === 'error' && !('text' in x)));
     });
     await t.test('count-only projection charges original bytes and reports hidden links', async () => {
       const options = { ...parseArgs(), viewports: ['desktop'], readySelector: 'h1',
@@ -540,4 +540,19 @@ test('owned session keeps invalid and oversized requests out of CLI output', () 
   assert.equal(p.status, 0);
   assert.equal(p.stdout, 'ordinary output\n');
   assert.equal(p.stderr, '');
+});
+
+test('terminal event projection retains identical limits with smaller evidence', () => {
+  const { pushBounded, collectionStats } = require('../evidence');
+  const full = [], compact = [];
+  for (let i = 0; i < 1000; i++) {
+    const item = { type: i % 2 ? 'error' : 'info', text: 'a'.repeat(i === 0 ? 17000 : 12000) };
+    const stored = pushBounded(full, item, 1000);
+    assert.equal(pushBounded(compact, item, 1000, ({type}) => ({type})), stored);
+  }
+  assert.deepEqual(collectionStats(compact), collectionStats(full));
+  assert.ok(collectionStats(full).omitted_items > 0);
+  assert.equal(collectionStats(full).omitted_strings, 1);
+  assert.deepEqual(compact, full.map(({type}) => ({type})));
+  assert.ok(JSON.stringify(compact).length * 100 < JSON.stringify(full).length);
 });

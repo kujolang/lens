@@ -17,7 +17,7 @@
 
 from src.common import is_trueish, is_falseish, str_join
 from src.checks import destructive_path_pattern, unsafe_scheme_pattern, crawl_root, normalize_url, is_same_origin, has_unsafe_scheme, is_destructive_path
-from src.provider import run_provider, provider_failed, extract_console_messages, extract_network_events, extract_dom_summaries
+from src.provider import run_provider, provider_failed, extract_dom_summaries
 from src.validate import validate_url
 
 # Collect normalized, safe, same-origin candidate links from a provider result.
@@ -99,20 +99,16 @@ export func assess_page(provider_result) {
 	mut errors := 0
 	mut warnings := 0
 
-	# Console errors across viewports.
-	console_messages := extract_console_messages(provider_result)
-	mut ci := 0
-	while ci < len(console_messages) {
-		msg := console_messages[ci]
-		if is_trueish(has_key(msg, "type")) && to_string(msg["type"]) == "error" {
-			errors = errors + 1
+	# Count in place. Rebuilding both event arrays here multiplies the
+	# work on noisy pages, especially when only the failure count is needed.
+	for vp in provider_result["viewports"] {
+		for msg in vp["console_messages"] {
+			if has_key(msg, "type") == 1 && msg["type"] == "error" {
+				errors = errors + 1
+			}
 		}
-		ci = ci + 1
+		errors = errors + len(vp["network_events"])
 	}
-
-	# Network failures (the bridge only records 4xx/5xx and request failures).
-	network_events := extract_network_events(provider_result)
-	errors = errors + len(network_events)
 
 	# Blank content: every captured viewport rendered essentially no text.
 	dom_summaries := extract_dom_summaries(provider_result)

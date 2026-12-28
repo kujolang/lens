@@ -27,7 +27,7 @@ class Handler(bench.Handler):
             self.end_headers()
             return
         if self.path == '/link-policy':
-            return self.send(200, 'text/html', bench.fixture.html('<a href="/policy-redirect">Redirect</a>'))
+            return self.send(200, 'text/html', bench.fixture.html('<a href="/policy-redirect">Redirect</a><a href="/policy-redirect#again">Again</a>'))
         if self.path == '/oversized':
             return self.send(200, 'text/html', bench.fixture.html('<h1>Bounded evidence</h1><button>Button</button>',
                 "<script>document.title='🔑'.repeat(5000);console.error('🔑'.repeat(5000));</script>"))
@@ -49,7 +49,7 @@ class Handler(bench.Handler):
             return self.send(200, 'text/html', bench.fixture.html('<main><h1>Fixture</h1><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></main>'))
         tree={
             '/tree': '<a href="/tree/a/">A</a><a href="/broken">Broken</a><a href="/tree/b">B</a><a href="https://example.com">External</a><a href="/delete-user">Delete</a>',
-            '/tree/a/':'<a href="child">Child</a>', '/tree/b':'B',
+            '/tree/a/':'<a href="child">Child</a>', '/tree/b':'B<script>console.info(1);console.error(2);setTimeout(()=>console.error(3),200)</script>',
             '/tree/a/child':'<a href="/tree/grandchild">Grandchild</a>',
             '/tree/grandchild':'Grandchild', '/broken':'Broken',
         }
@@ -103,6 +103,8 @@ def main():
             assert Handler.policy_hits == 0
             links=json.loads((work/'link-policy/links.json').read_text())
             assert any(item['status']==302 and item['ok'] for item in links)
+            assert sum(item['checked'] for item in links) == 1
+            assert links[1]['skipped_reason'] == 'duplicate_url'
             passed+=1
             auth_state=work/'auth-state.json'
             auth_state.write_text(json.dumps({'cookies':[], 'origins':[]}))
@@ -187,6 +189,7 @@ def main():
             tree=json.loads((work/'tree/crawl.json').read_text())
             assert [p['url'].removeprefix(url) for p in tree['pages']]==['/tree','/tree/a/','/broken','/tree/b','/tree/a/child']
             assert tree['pages'][2]['error']>0
+            assert tree['pages'][3]['error']==2
             run('check',url+'/tree','--quick','--crawl','--max-depth','1','--max-pages','4',
                 '--max-concurrency','3','--out',str(work/'leaves'),allowed=(1,))
             leaves=json.loads((work/'leaves/crawl.json').read_text())
