@@ -1,0 +1,10 @@
+{"rss": 249737216, "count": 5, "kujo_rss": 18436096, "node_rss": 121286656, "browser_rss": 110014464, "sleep_rss": 0, "revision": "before", "idle_seconds": 2}
+{"rss": 19238912, "count": 2, "kujo_rss": 18677760, "node_rss": 0, "browser_rss": 0, "sleep_rss": 561152, "revision": "after", "idle_seconds": 2}
+{"rss": 249708544, "count": 5, "kujo_rss": 18436096, "node_rss": 121286656, "browser_rss": 109985792, "sleep_rss": 0, "revision": "before", "idle_seconds": 15}
+{"rss": 19238912, "count": 2, "kujo_rss": 18677760, "node_rss": 0, "browser_rss": 0, "sleep_rss": 561152, "revision": "after", "idle_seconds": 15}
+{"rss": 249761792, "count": 5, "kujo_rss": 18436096, "node_rss": 121286656, "browser_rss": 110039040, "sleep_rss": 0, "revision": "before", "idle_seconds": 30}
+{"rss": 19238912, "count": 2, "kujo_rss": 18677760, "node_rss": 0, "browser_rss": 0, "sleep_rss": 561152, "revision": "after", "idle_seconds": 30}
+{"rss": 177152000, "count": 5, "kujo_rss": 10616832, "node_rss": 91963392, "browser_rss": 74571776, "sleep_rss": 0, "revision": "before", "idle_seconds": 45}
+{"rss": 9539584, "count": 2, "kujo_rss": 9281536, "node_rss": 0, "browser_rss": 0, "sleep_rss": 258048, "revision": "after", "idle_seconds": 45}
+{"rss": 177135616, "count": 5, "kujo_rss": 10616832, "node_rss": 91963392, "browser_rss": 74555392, "sleep_rss": 0, "revision": "before", "idle_seconds": 55}
+{"rss": 9539584, "count": 2, "kujo_rss": 9281536, "node_rss": 0, "browser_rss": 0, "sleep_rss": 258048, "revision": "after", "idle_seconds": 55}
