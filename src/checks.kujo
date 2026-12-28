@@ -820,19 +820,33 @@ export func normalize_url(href, base_url) {
 	return directory + strip_url_fragment(h)
 }
 
-func url_origin(raw_url) {
-	mut origin := to_string(raw_url)
-	mut slash_count := 0
+# Use native string search for HTTP(S) authorities. Keep the third-slash
+# fallback for other inputs and preserve the caller's query handling.
+func authority_end(value) {
+	mut offset := 0
+	if starts_with(value, "http://") == 1 { offset = 7 }
+	if starts_with(value, "https://") == 1 { offset = 8 }
+	if offset > 0 {
+		slash := index_of(substring(value, offset, len(value)), "/")
+		if slash < 0 { return -1 }
+		return offset + slash
+	}
+	mut slashes := 0
 	mut i := 0
-	while i < len(origin) {
-		if origin[i] == "/" {
-			slash_count = slash_count + 1
-			if slash_count == 3 {
-				return substring(origin, 0, i)
-			}
+	while i < len(value) {
+		if value[i] == "/" {
+			slashes = slashes + 1
+			if slashes == 3 { return i }
 		}
 		i = i + 1
 	}
+	return -1
+}
+
+func url_origin(raw_url) {
+	origin := to_string(raw_url)
+	end_idx := authority_end(origin)
+	if end_idx >= 0 { return substring(origin, 0, end_idx) }
 	return strip_url_query_and_fragment(origin)
 }
 
@@ -881,38 +895,15 @@ export func link_url_was_seen(urls, candidate) {
 }
 
 # Check if a URL is same-origin as the base URL.
+func comparable_origin(value) {
+	lower := str_lower(value)
+	end_idx := authority_end(lower)
+	if end_idx < 0 { return lower }
+	return substring(lower, 0, end_idx)
+}
+
 export func is_same_origin(url, base_url) {
-	mut u := str_lower(url)
-	mut b := str_lower(base_url)
-	
-	# Find third slash in each to compare origins
-	mut u_slash := 0
-	mut u_i := 0
-	while u_i < len(u) {
-		if u[u_i] == "/" {
-			u_slash = u_slash + 1
-			if u_slash == 3 {
-				u = substring(u, 0, u_i)
-				u_i = len(u) + 1
-			}
-		}
-		u_i = u_i + 1
-	}
-	
-	mut b_slash := 0
-	mut b_i := 0
-	while b_i < len(b) {
-		if b[b_i] == "/" {
-			b_slash = b_slash + 1
-			if b_slash == 3 {
-				b = substring(b, 0, b_i)
-				b_i = len(b) + 1
-			}
-		}
-		b_i = b_i + 1
-	}
-	
-	return u == b
+	return comparable_origin(url) == comparable_origin(base_url)
 }
 
 # Stored link results (accessible for writing links.json).

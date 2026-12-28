@@ -22,7 +22,7 @@ from src.config import parse_browser, parse_throttle, parse_device, is_perf
 from src.config import is_crawl, parse_max_depth, parse_max_pages, parse_auth_file
 from src.config_file import resolve_config_path, load_config_file
 from src.checks import check_performance
-from src.checks import normalize_url, prepare_link_url, link_url_was_seen
+from src.checks import normalize_url, prepare_link_url, link_url_was_seen, is_same_origin
 from src.crawl import collect_crawl_candidates, enqueue_candidates, collect_queue_candidates
 from src.config import is_html, is_watch, parse_watch_interval, parse_ledger, parse_howl
 from src.report_html import html_escape, generate_html_report
@@ -1137,6 +1137,11 @@ func test_write_howl_summary() {
 }
 
 func test_crawl_frontier_bound() {
+	check(is_trueish(is_same_origin("HTTPS://LOCALHOST:443/a", "https://localhost:443/b")), "origin: scheme and host case")
+	check(is_falseish(is_same_origin("https://localhost:443/a", "https://localhost:444/a")), "origin: distinct ports")
+	check(is_falseish(is_same_origin("https://localhost.evil/a", "https://localhost/")), "origin: distinct authorities")
+	check(is_falseish(is_same_origin("http://localhost?x", "http://localhost/")), "origin: retain no-slash comparison")
+	check_eq(normalize_url("/x", "https://localhost:8443/base?q"), "https://localhost:8443/x", "origin: preserve port")
 	fixture := { "viewports": array({ "links": array({"text":"Fixture","href":"javascript:alert(1)"},{"text":"Fixture","href":"/logout"},{"text":"Fixture","href":"https://example.com"},{"text":"Fixture","href":"/a"},{"text":"Fixture","href":"/a"},{"text":"Fixture","href":"/b"},{"text":"Fixture","href":"/c"}) }) }
 	bounded := collect_queue_candidates(fixture, "http://localhost/", array("http://localhost/"), array(), 3)
 	check_eq(len(bounded), 2, "crawl discovery: budget counts safe unique candidates")
@@ -1147,6 +1152,9 @@ func test_crawl_frontier_bound() {
 	candidates := array(start, "http://localhost/a", "http://localhost/a", "http://localhost/b", "http://localhost/c")
 	queue := enqueue_candidates(array(), candidates, 1, array(start), 2, 3)
 	check_eq(len(queue), 2, "crawl queue: bounded by remaining page budget")
+	more := collect_queue_candidates(fixture, start, array(start, "http://localhost/a"), queue, 5)
+	check_eq(len(more), 1, "crawl index excludes visited and queued URLs")
+	check_eq(more[0], "http://localhost/c", "crawl index preserves encounter order")
 	check_eq(queue[0]["url"], "http://localhost/a", "crawl queue: stable BFS first candidate")
 	check_eq(queue[1]["url"], "http://localhost/b", "crawl queue: skips duplicates before budget")
 	check_eq(len(enqueue_candidates(queue, array("http://localhost/d"), 2, array(start, "http://localhost/a"), 2, 3)), 2, "crawl queue: consumed entries retain lifetime budget")
