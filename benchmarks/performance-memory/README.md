@@ -103,3 +103,23 @@ print(to_json({"links":len(links),"tag_ms":middle-start,"frontier":len(frontier)
 KUJO
 kujo run profile.kujo
 ```
+
+`scale.jsonl` records the exploratory sweep. Cases 5, 10, 1 and 25 used
+the automatic two-page overlap experiment. Cases 50 and 100 used the
+serial default. `default-scale.jsonl` repeats 1, 5, 10 and 25 on the final
+serial implementation. Use these last four pairs for default comparisons.
+
+`pairs.jsonl` is the early two-sibling scheduling experiment on the
+indexed and compacted candidate, before host heap tuning and the final
+serial scheduling choice. Its latency improvement came with higher peak
+RSS in the separate scale diagnostics. Do not treat it as release timing.
+`final-pairs.jsonl` is the matched comparison for the shipped defaults in
+this change. Both use case order 5, 10, dense, trivial, realistic, mixed.
+
+`base-runtime.json` and `after-runtime.json` come from the existing
+`python3 scripts/bench-runtime.py 10 OUTPUT` harness. They include raw
+samples and bridge phases. Inspect and flow cases invoke the Node bridge
+directly. Crawl and repeated check cases include the shell and Kujo.
+`base-check.json` and `after-check.json` are the existing
+`bash scripts/bench.sh 10 OUTPUT` median receipts. Only the paired CLI
+harness supplies individual trial data for quick and full checks.
