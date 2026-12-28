@@ -1,0 +1,15 @@
+{"case":"distinct","count":99,"ms":15}
+{"case":"repeat","count":1,"ms":120}
+{"case":"filtered","count":0,"ms":406}
+{"case":"distinct","count":99,"ms":11}
+{"case":"repeat","count":1,"ms":43}
+{"case":"filtered","count":0,"ms":159}
+{"case":"distinct","count":99,"ms":11}
+{"case":"repeat","count":1,"ms":45}
+{"case":"filtered","count":0,"ms":153}
+{"case":"distinct","count":99,"ms":9}
+{"case":"repeat","count":1,"ms":47}
+{"case":"filtered","count":0,"ms":149}
+{"case":"distinct","count":99,"ms":8}
+{"case":"repeat","count":1,"ms":47}
+{"case":"filtered","count":0,"ms":150}
