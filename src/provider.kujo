@@ -119,7 +119,9 @@ export func run_provider(url, config, out_dir) {
 	if is_trueish(has_key(config, "crawl_jobs")) {
 		bridge_args = append(bridge_args, "--crawl-jobs")
 		bridge_args = append(bridge_args, to_json(config["crawl_jobs"]))
-		batch := spawn_process(bridge_args, { "timeout_ms": 180000, "max_output_bytes": browser_result_max_bytes() })
+		mut deadline := 180000
+		if config["max_concurrency"] == 0 { deadline = deadline * len(config["crawl_jobs"]) }
+		batch := spawn_process(bridge_args, { "timeout_ms": deadline, "max_output_bytes": browser_result_max_bytes() })
 		return parse_browser_result(batch.stdout, batch.stdout_truncated)
 	}
 

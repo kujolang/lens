@@ -453,7 +453,7 @@ test('session batches keep sibling order, bound concurrency and retire failed co
     const jobs = ['a','b'].map(name => ({url:'http://localhost/'+name,dir}));
     // Exceed the small request allocation to exercise growth without
     // needing a large DOM or oversized artifact.
-    const opts = {...parseArgs(),url:jobs[0].url,viewports:['desktop'],crawlJobs:jobs,padding:'x'.repeat(70000)};
+    const opts = {...parseArgs(),url:jobs[0].url,viewports:['desktop'],crawlJobs:jobs,maxConcurrency:2,padding:'x'.repeat(70000)};
     for (const extra of [{authFile:'private'}, {allowExternal:true}, {maxConcurrency:1},
                          {viewports:['desktop','mobile']}, {crawlJobs:[...jobs,...jobs,...jobs]}]) {
       assert.ok((await request({...opts,...extra})).provider_errors.length);
@@ -483,7 +483,14 @@ test('session batches keep sibling order, bound concurrency and retire failed co
       assert.equal(invalid.provider_errors.length,1);
     }
     assert.equal(service.host.acquire.mock.callCount(),1);
-    assert.equal((await request(opts)).metadata.session.contexts_created,4);
+    order.length = 0;
+    const serial = await request({...opts,maxConcurrency:0});
+    assert.equal(serial.metadata.session.contexts_created,4);
+    assert.deepEqual(order, jobs.map(j => j.url));
+    assert.equal(retired,2);
+    const {sessionDeadline} = require('../session-client');
+    assert.equal(sessionDeadline(opts),180000);
+    assert.equal(sessionDeadline({...opts,maxConcurrency:0}),360000);
   } finally {
     await service.close();
     fs.rmSync(dir,{recursive:true,force:true});

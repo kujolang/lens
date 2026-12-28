@@ -339,7 +339,8 @@ func leaf_width(config) {
 	if type(socket) != "string" || socket == "" { return 1 }
 	if len(config["viewports"]) != 1 || is_trueish(config["allow_external"]) || config["auth_file"] != "" { return 1 }
 	limit := config["max_concurrency"]
-	if limit == 0 { return 2 }
+	# Amortize one client over four pages without adding a renderer.
+	if limit == 0 { return 4 }
 	if limit > 4 { return 4 }
 	return limit
 }

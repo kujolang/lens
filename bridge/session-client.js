@@ -2,6 +2,13 @@
 const net = require('node:net');
 const { RESULT_BYTES } = require('./evidence');
 
+// Keep the existing outer budget per serial page. Explicitly concurrent
+// siblings share one interval. The server independently validates the batch.
+function sessionDeadline(opts) {
+  const count = Array.isArray(opts.crawlJobs) && !opts.maxConcurrency ? opts.crawlJobs.length : 1;
+  return 180000 * Math.max(1, Math.min(4, count));
+}
+
 // A private, session-owned Unix socket; no auth state or job bodies on disk.
 function captureInSession(opts) {
   const bootMs = process.uptime() * 1000;
@@ -10,7 +17,7 @@ function captureInSession(opts) {
     socket.setEncoding('utf8');
     let data = '', bytes = 0;
     const fail = () => { socket.destroy(); reject(new Error('Browser session unavailable')); };
-    socket.setTimeout(180000, fail);
+    socket.setTimeout(sessionDeadline(opts), fail);
     socket.on('error', fail);
     socket.on('close', () => reject(new Error('Browser session unavailable')));
     socket.on('connect', () => socket.write(JSON.stringify(opts) + '\n'));
@@ -29,4 +36,4 @@ function captureInSession(opts) {
     });
   });
 }
-module.exports = { captureInSession };
+module.exports = { captureInSession, sessionDeadline };

@@ -15,22 +15,31 @@ const MAX_CLIENTS = 32;
 // One private request owns the browser through the whole batch. Only Kujo
 // chooses URLs, depth and output paths. These terminal pages have no further
 // discovery work. Each page gets the ordinary isolated viewport capture.
-async function captureLeaves(opts, host) {
-  const { captureViewport } = require('./browser-bridge');
+async function captureLeaves(opts, host, socket) {
+  const { captureViewport, mapWithConcurrency } = require('./browser-bridge');
   const jobs = opts.crawlJobs;
-  if (!Array.isArray(jobs) || !jobs.length || jobs.length > Math.min(opts.maxConcurrency || 2, 4)
+  if (!Array.isArray(jobs) || !jobs.length || jobs.length > Math.min(opts.maxConcurrency || 4, 4)
       || opts.viewports.length !== 1 || opts.authFile || opts.allowExternal
       || jobs.some(job => !job || typeof job.url !== 'string' || typeof job.dir !== 'string'))
     throw Error('Invalid crawl batch');
-  const browser = await host.acquire(opts.browser);
+  socket.setTimeout(require('./session-client').sessionDeadline(opts));
+  const parallel = opts.maxConcurrency > 1;
+  // A parallel group holds one lease. The default serial path can retire
+  // and replace a failed browser before the next page, without replay.
+  const shared = parallel ? await host.acquire(opts.browser) : null;
   const stats = { contexts_created: 0, pages_created: 0 };
   let retire = false;
-  const results = await Promise.all(jobs.map(async job => {
+  const results = await mapWithConcurrency(jobs, opts.maxConcurrency || 1, async job => {
+    if (socket.destroyed) return { duration_ms: 0, viewports: [] };
     const started = Date.now();
     try {
+      const browser = shared || await host.acquire(opts.browser);
       const vp = await captureViewport(browser, job.url, opts.viewports[0], opts.timeout * 1000,
         job.dir, { ...opts, captureStats: stats });
-      if (vp.context_cleanup_failed) retire = true;
+      if (vp.context_cleanup_failed || (!parallel && browser.contexts().length)) {
+        if (parallel) retire = true;
+        else await host.close();
+      }
       // Only fields used by provider_failed and assess_page cross the socket.
       // Preserve event multiplicity and console types, including late errors.
       return { duration_ms: Date.now() - started, viewports: [{
@@ -41,11 +50,12 @@ async function captureLeaves(opts, host) {
           error: vp.dom_summary.error },
       }] };
     } catch {
-      retire = true;
+      if (parallel) retire = true;
+      else await host.close();
       return { duration_ms: Date.now() - started, viewports: [] };
     }
-  }));
-  if (retire || !browser.isConnected() || browser.contexts().length) await host.close();
+  });
+  if (shared && (retire || !shared.isConnected() || shared.contexts().length)) await host.close();
   return { jobs: results, metadata: { contexts_created: stats.contexts_created,
     pages_captured: results.filter(r => r.viewports[0]?.dom_summary && !r.viewports[0].dom_summary.error).length } };
 }
@@ -93,7 +103,7 @@ async function serve(socketPath, { idleMs = 60000 } = {}) {
         input = null;
         if (!opts || typeof opts.url !== 'string' || !Array.isArray(opts.viewports)) throw new Error('Invalid job');
         const bridge = require('./browser-bridge');
-        const result = opts.crawlJobs ? await captureLeaves(opts, host) : await bridge.capture(opts, host);
+        const result = opts.crawlJobs ? await captureLeaves(opts, host, socket) : await bridge.capture(opts, host);
         contexts += result.metadata.contexts_created || 0;
         pages += result.metadata.pages_captured || 0;
         result.metadata.session = { browser_launches: host.launches, contexts_created: contexts, pages_captured: pages };
