@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "completed": true,
+  "iterations": 2,
+  "unit": "seconds",
+  "lower_is_better": true,
+  "environment": {
+    "system": "Darwin",
+    "machine": "x86_64"
+  },
+  "medians": {
+    "bridge_trivial": 3.72926,
+    "bridge_realistic": 4.10916,
+    "cli_trivial": 3.23605,
+    "cli_realistic": 3.51263,
+    "quick_trivial": 2.93622,
+    "quick_realistic": 3.27089,
+    "quick_spa": 2.71211,
+    "quick_image_heavy": 2.87473,
+    "quick_late_network": 3.21852,
+    "quick_many_links": 3.13631
+  }
+}

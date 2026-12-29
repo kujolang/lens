@@ -1,0 +1,4 @@
+{"peak": {"rss": 334430208, "fds": 103, "count": 6, "node_rss": 136704000, "browser_rss": 182521856, "kujo_rss": 17932288}, "i": 0, "engine": "chromium", "sha": "b3f91b6f750c08526cbddf2e5dde730411023c0ff34633b7123250e9c824ff27"}
+{"peak": {"rss": 888434688, "fds": 123, "count": 7, "node_rss": 134889472, "browser_rss": 749604864, "kujo_rss": 17428480}, "i": 0, "engine": "firefox", "sha": "a30f2d15dc89e7529351f4a22dfd1236ce363d7977512dfac4a027db40f3c1f7"}
+{"peak": {"rss": 928194560, "fds": 123, "count": 7, "node_rss": 134868992, "browser_rss": 776916992, "kujo_rss": 18296832}, "i": 1, "engine": "firefox", "sha": "a30f2d15dc89e7529351f4a22dfd1236ce363d7977512dfac4a027db40f3c1f7"}
+{"peak": {"rss": 332369920, "fds": 102, "count": 6, "node_rss": 134160384, "browser_rss": 182444032, "kujo_rss": 18472960}, "i": 1, "engine": "chromium", "sha": "b3f91b6f750c08526cbddf2e5dde730411023c0ff34633b7123250e9c824ff27"}
