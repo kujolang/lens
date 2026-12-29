@@ -1,0 +1,21 @@
+# Exercise the real crawl scheduler with deterministic in-memory replies.
+# Run through scripts/bench-frontier.js so no browser or site is required.
+from src.config import build_config
+from src.crawl import run_crawl
+
+func main() {
+	if env("LENS_SESSION_PIPE") != "fixture:" { return }
+	let base := "http://127.0.0.1:1234/"
+	let config := build_config(array("check", base, "--quick", "--crawl", "--max-depth", "2", "--max-pages", "200"))
+	mut links := array()
+	mut i := 0
+	while i < 100 {
+		links = append(links, {"href":"/branch/" + to_string(i)})
+		i += 1
+	}
+	let root := {"viewports":[{"links":links, "console_messages":[], "network_events":[], "dom_summary":{"body_text_length":60}}]}
+	let result := run_crawl(base, root, config, env("BENCH_OUT"))
+	print(to_json(result))
+}
+
+main()

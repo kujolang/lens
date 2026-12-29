@@ -61,3 +61,23 @@ with tempfile.TemporaryDirectory(prefix='lens-bench-test-') as directory:
     else:
         raise AssertionError('Excluded diagnostic accepted as performance evidence')
 print('Benchmark fixture DNS isolation, failure rejection, resume and exclusion: 4 passed, 0 failed')
+
+# Both budgets must hold for the same complete capture on every trial.
+spec = importlib.util.spec_from_file_location('budget', ROOT / 'scripts/check-crawl-budget.py')
+budget = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(budget)
+sample = dict(case='5', i=0, revision='before', wall_ms=6000, peak={'rss':300*2**20},
+              browser_launches=1, contexts_created=5, pages_captured=5,
+              screenshot_digest='png', pages_digest='pages')
+candidate = dict(sample, revision='after', wall_ms=2999, peak={'rss':30*2**20})
+assert budget.check([sample, candidate], 300)['passed']
+assert not budget.check([sample, dict(candidate, wall_ms=3000)], 300)['passed']
+assert not budget.check([sample, dict(candidate, peak={'rss':30*2**20+1})], 300)['passed']
+for rows in ([sample], [sample, dict(candidate, pages_digest='different')],
+             [sample, dict(candidate, pages_captured=4)], [sample, candidate, candidate]):
+    try:
+        budget.check(rows, 300)
+    except ValueError:
+        continue
+    raise AssertionError('invalid five-page evidence accepted')
+print('Joint crawl budget and evidence checks: 7 passed, 0 failed')
