@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Reuse the URL index throughout each crawl. Preserve breadth-first
+  order and count previously queued pages against the same page budget.
+
 - Keep one URL active by default in quick crawls to limit peak memory.
   Explicit `--max-concurrency 4` retains parallel sibling visits. Load
   Playwright alongside explicit quick crawl validation.

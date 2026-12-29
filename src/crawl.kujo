@@ -48,10 +48,16 @@ func safe_candidate(href, base_url) {
 # Stop processing links once the lifetime BFS budget is full. Preserve the same
 # safe, unique prefix as collect + enqueue, without normalizing unused links.
 export func collect_queue_candidates(provider_result, base_url, visited, frontier, max_pages) {
-	mut out := array()
 	remaining := max_pages - 1 - len(frontier)
-	if remaining <= 0 { return out }
-	mut seen := queue_index(visited, frontier)
+	if remaining <= 0 { return array() }
+	return select_candidates(provider_result, base_url, queue_index(visited, frontier), remaining)["urls"]
+}
+
+# Return the updated membership index along with this page's new URLs.
+# The running crawl never reindexes previously discovered pages.
+func select_candidates(provider_result, base_url, known, remaining) {
+	mut out := array()
+	mut seen := known
 	root := crawl_root(base_url)
 	destructive := destructive_path_pattern()
 	unsafe := unsafe_scheme_pattern()
@@ -90,7 +96,7 @@ export func collect_queue_candidates(provider_result, base_url, visited, frontie
 		}
 		vi = vi + 1
 	}
-	return out
+	return {"urls":out, "seen":seen}
 }
 
 # Lightweight, shallow per-page health assessment from a provider result.
@@ -227,11 +233,11 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 	max_pages := to_int(to_string(config["max_pages"]))
 
 	mut pages := array()
-	mut visited := array()
+	mut known := {}
 	mut worst := "info"
 
 	# Record the start page (depth 0) from the already-captured result.
-	visited = append(visited, start_url)
+	known[start_url] = true
 	start_assess := assess_page(start_result)
 	pages = append(pages, page_summary(start_url, 0, "ok", start_assess))
 	worst = worse_of(worst, to_string(start_assess["worst"]))
@@ -244,8 +250,12 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 
 	# BFS frontier: arrays of {url, depth}.
 	mut frontier := array()
-	if max_depth > 0 {
-		frontier = enqueue_candidates(frontier, collect_queue_candidates(start_result, start_url, visited, frontier, max_pages), 1, visited, max_depth, max_pages)
+	if max_depth > 0 && max_pages > 1 {
+		initial := select_candidates(start_result, start_url, known, max_pages - 1)
+		known = initial["seen"]
+		for url in initial["urls"] {
+			frontier = append(frontier, {"url":url, "depth":1})
+		}
 	}
 
 	# Batch only terminal siblings. Earlier levels finish before their
@@ -255,7 +265,7 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 	mut batch := array()
 	mut next_job := 0
 	while fi < len(frontier) {
-		if len(visited) >= max_pages {
+		if len(pages) >= max_pages {
 			fi = len(frontier) + 1
 		} else {
 			item := frontier[fi]
@@ -263,8 +273,6 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 			depth := to_int(to_string(item["depth"]))
 			fi = fi + 1
 
-			# enqueue_candidates deduplicates the entire lifetime frontier.
-			visited = append(visited, page_url)
 			if width > 1 && next_job >= len(batch) && (depth >= max_depth || len(frontier) >= max_pages - 1) {
 				group := capture_leaves(frontier, fi - 1, width, config, out_dir)
 				batch = group["jobs"]
@@ -276,7 +284,7 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 				result = summarize_capture(page_url, depth, batch[next_job])
 				next_job = next_job + 1
 			} else {
-				result = crawl_capture_page(page_url, depth, config, out_dir, len(visited))
+				result = crawl_capture_page(page_url, depth, config, out_dir, fi + 1)
 			}
 			page_provider := result["provider_result"]
 			if is_trueish(has_key(page_provider, "duration_ms")) { capture_ms = capture_ms + page_provider["duration_ms"] }
@@ -284,17 +292,20 @@ export func run_crawl(start_url, start_result, config, out_dir) {
 			pages = append(pages, result["summary"])
 			worst = worse_of(worst, to_string(result["worst"]))
 			if is_trueish(result["ok"]) && depth < max_depth && len(frontier) < max_pages - 1 {
-				cands := collect_queue_candidates(result["provider_result"], page_url, visited, frontier, max_pages)
-				frontier = enqueue_candidates(frontier, cands, depth + 1, visited, max_depth, max_pages)
+				selected := select_candidates(page_provider, page_url, known, max_pages - 1 - len(frontier))
+				known = selected["seen"]
+				for url in selected["urls"] {
+					frontier = append(frontier, {"url":url, "depth":depth + 1})
+				}
 			}
 		}
 	}
 
-	mut runtime := { "crawl_total_ms": current_timestamp() - started_ms + initial_capture_ms, "average_page_capture_ms": capture_ms / len(visited) }
+	mut runtime := { "crawl_total_ms": current_timestamp() - started_ms + initial_capture_ms, "average_page_capture_ms": capture_ms / len(pages) }
 	if is_trueish(has_key(runtime_meta, "session")) {
 		runtime["session"] = runtime_meta["session"]
 	}
-	return { "pages": pages, "worst_severity": worst, "visited_count": len(visited), "runtime": runtime }
+	return { "pages": pages, "worst_severity": worst, "visited_count": len(pages), "runtime": runtime }
 }
 
 # Capture and assess a single crawl page. Kept as its own function so the

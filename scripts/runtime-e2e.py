@@ -61,7 +61,10 @@ class Handler(bench.Handler):
             return self.send(200, 'text/html', bench.fixture.html('<main><h1>Fixture</h1><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></main>'))
         tree={
             '/tree': '<a href="/tree/a/">A</a><a href="/broken">Broken</a><a href="/tree/b">B</a><a href="https://example.com">External</a><a href="/delete-user">Delete</a>',
-            '/tree/a/':'<a href="child">Child</a>', '/tree/b':'B<script>console.info(1);console.error(2);setTimeout(()=>console.error(3),200)</script>',
+            # Back edges, queued siblings and a shared child must not
+            # consume page slots or shift the screenshot sequence.
+            '/tree/a/':'<a href="/tree">Root</a><a href="/tree/b">Queued</a><a href="child">Child</a>',
+            '/tree/b':'<a href="/tree/a/child">Shared</a><a href="/tree/a/">Visited</a>B<script>console.info(1);console.error(2);setTimeout(()=>console.error(3),200)</script>',
             '/tree/a/child':'<a href="/tree/grandchild">Grandchild</a>',
             '/tree/grandchild':'Grandchild', '/broken':'Broken',
         }
