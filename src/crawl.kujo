@@ -359,11 +359,8 @@ func capture_leaves(frontier, start, width, config, out_dir) {
 		if is_falseish(path_exists(job["dir"])) { create_dir(job["dir"]) }
 	}
 	mut options := config
-	# Quick crawls can share the observation window of independent leaves.
-	# Only this validated batch gets the override. Preserve explicit limits.
-	if config["max_concurrency"] == 0 && len(jobs) > 1 && is_trueish(config["quick"]) {
-		options["max_concurrency"] = len(jobs)
-	}
+	# Batch size only bounds transport. Keep the configured worker limit
+	# so a default batch closes each isolated context before the next.
 	options["crawl_jobs"] = jobs
 	group := run_provider(jobs[0]["url"], options, out_dir)
 	if is_trueish(has_key(group, "jobs")) && type(group["jobs"]) == "array" && len(group["jobs"]) == len(jobs) {

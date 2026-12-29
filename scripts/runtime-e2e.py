@@ -167,13 +167,30 @@ def main():
             passed+=1
             # Count Node launches without recording URLs, paths or secrets.
             shim = work/'node'
-            shim.write_text('#!/bin/sh\necho node >> "$LENS_TEST_LOG"\nexec "$LENS_REAL_NODE" "$@"\n')
+            shim.write_text('#!/bin/sh\necho node >> "$LENS_TEST_LOG"\nexec "$LENS_REAL_NODE" --require "$LENS_TEST_PROBE" "$@"\n')
             shim.chmod(0o700)
+            # Record simultaneous leaf captures, including time spent closing
+            # contexts. Count overlap directly instead of comparing wall times.
+            probe = work/'workers.cjs'
+            probe.write_text("""
+const bridge = require(process.env.LENS_TEST_BRIDGE);
+const capture = bridge.captureViewport;
+let active = 0;
+bridge.captureViewport = async (...args) => {
+  require('node:fs').appendFileSync(process.env.LENS_TEST_WORKERS, String(++active) + '\\n');
+  try { return await capture(...args); }
+  finally { active--; }
+};
+""")
+            workers = work/'workers.log'
             launches = work/'node.log'
             env = dict(os.environ, PATH=str(work)+os.pathsep+os.environ['PATH'],
+                       LENS_TEST_PROBE=str(probe), LENS_TEST_WORKERS=str(workers),
+                       LENS_TEST_BRIDGE=str(ROOT/'bridge/browser-bridge.js'),
                        LENS_TEST_LOG=str(launches), LENS_REAL_NODE=shutil.which('node'))
             run('check',url+'/many-links','--quick','--crawl','--max-pages','10','--out',str(work/'crawl'),env=env)
             assert launches.read_text().splitlines() == ['node']
+            assert workers.read_text().splitlines() == ['1'] * 9
             crawl=json.loads((work/'crawl/crawl.json').read_text())
             assert crawl['visited_count']==10
             assert [p['url'].split('/')[-1] for p in crawl['pages']]==['many-links',*map(str,range(9))]
@@ -191,7 +208,7 @@ def main():
                 assert (work/'serial'/shot).read_bytes()==(work/'crawl'/shot).read_bytes()
             passed+=1
             run('check',url+'/siblings','--quick','--crawl','--max-pages','5',
-                '--out',str(work/'siblings'),allowed=(1,))
+                '--max-concurrency','4','--out',str(work/'siblings'),allowed=(1,))
             siblings=json.loads((work/'siblings/crawl.json').read_text())
             assert not Handler.siblings.broken
             assert [p['url'] for p in siblings['pages']] == [url+'/siblings', *[url+f'/sibling/{i}' for i in range(4)]]

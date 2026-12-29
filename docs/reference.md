@@ -299,11 +299,12 @@ Ordinary checks retain counts. Both charge the full original link bytes
 against the result limit. Explicit link checks keep duplicate records and
 request each normalized destination once.
 
-Quick crawls overlap up to four terminal siblings by default, keeping
-results in discovery order. Other profiles visit one URL at a time unless
-an explicit concurrency limit allows overlap. Explicit limits apply to
-both profiles, capped at four siblings. Overlap can increase peak memory
-and request pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,
+By default, all crawl profiles including `--quick` close each page’s
+context before visiting the next URL. A single request can still carry
+four jobs. An explicit `--max-concurrency` of two or more allows up to
+four terminal siblings to overlap. Results stay in discovery order.
+Overlap increases peak memory and request pressure. Use
+`--max-concurrency 1` for individual serial requests. Authenticated,
 external-opt-in, multi-viewport and one-shot crawls keep individual requests.
 
 On macOS, Chromium graphics initialization runs alongside blank page
