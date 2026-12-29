@@ -17,7 +17,19 @@ bench=importlib.util.module_from_spec(spec);spec.loader.exec_module(bench)
 class Handler(bench.Handler):
     cookies=[]
     policy_hits=0
+    siblings = threading.Barrier(4)
     def do_GET(self):
+        if self.path == '/siblings':
+            links = ''.join(f'<a href="/sibling/{i}">Visit {i}</a>' for i in range(4))
+            return self.send(200, 'text/html', bench.fixture.html('<h1>Root</h1>' + links))
+        if self.path.startswith('/sibling/'):
+            # Prove overlap without asserting an absolute CLI timing.
+            try:
+                Handler.siblings.wait(timeout=10)
+            except threading.BrokenBarrierError:
+                return self.send(503, 'text/html', bench.fixture.html('<h1>Missing siblings</h1>'))
+            script = "<script>setTimeout(()=>console.error('late'),400)</script>" if self.path.endswith('/1') else ''
+            return self.send(200, 'text/html', bench.fixture.html('<h1>Sibling</h1>', script))
         if self.path == '/policy-sink':
             Handler.policy_hits += 1
             return self.send(200, 'text/html', bench.fixture.html('<h1>Sink</h1>'))
@@ -177,6 +189,14 @@ def main():
             for seq in range(2,11):
                 shot = f'pages/{seq}/screenshots/desktop.png'
                 assert (work/'serial'/shot).read_bytes()==(work/'crawl'/shot).read_bytes()
+            passed+=1
+            run('check',url+'/siblings','--quick','--crawl','--max-pages','5',
+                '--out',str(work/'siblings'),allowed=(1,))
+            siblings=json.loads((work/'siblings/crawl.json').read_text())
+            assert not Handler.siblings.broken
+            assert [p['url'] for p in siblings['pages']] == [url+'/siblings', *[url+f'/sibling/{i}' for i in range(4)]]
+            assert [p['error'] for p in siblings['pages']] == [0,0,1,0,0]
+            assert siblings['runtime']['session']['contexts_created']==5
             passed+=1
             config=work/'crawl.toml'
             config.write_text('crawl = true\nmax_pages = 3\nmax_depth = 1\n')

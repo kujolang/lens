@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Overlap up to four local, unauthenticated single-viewport terminal
+  siblings during quick crawls. Keep crawl results in discovery order
+  and honor explicit concurrency. Use `--max-concurrency 1` to reduce
+  peak memory. Load Playwright alongside explicit quick crawl validation.
+
 - Restore default Chromium JavaScript execution and four-way viewport
   scheduling. On macOS, initialize graphics alongside blank page setup and
   wait before navigation to protect the first canvas. See the

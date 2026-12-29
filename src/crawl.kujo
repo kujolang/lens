@@ -338,7 +338,7 @@ func leaf_width(config) {
 	}
 	if len(config["viewports"]) != 1 || is_trueish(config["allow_external"]) || config["auth_file"] != "" { return 1 }
 	limit := config["max_concurrency"]
-	# Amortize one client over four pages without adding a renderer.
+	# At most four validated siblings per request, even for serial batches.
 	if limit == 0 { return 4 }
 	if limit > 4 { return 4 }
 	return limit
@@ -359,6 +359,11 @@ func capture_leaves(frontier, start, width, config, out_dir) {
 		if is_falseish(path_exists(job["dir"])) { create_dir(job["dir"]) }
 	}
 	mut options := config
+	# Quick crawls can share the observation window of independent leaves.
+	# Only this validated batch gets the override. Preserve explicit limits.
+	if config["max_concurrency"] == 0 && len(jobs) > 1 && is_trueish(config["quick"]) {
+		options["max_concurrency"] = len(jobs)
+	}
 	options["crawl_jobs"] = jobs
 	group := run_provider(jobs[0]["url"], options, out_dir)
 	if is_trueish(has_key(group, "jobs")) && type(group["jobs"]) == "array" && len(group["jobs"]) == len(jobs) {

@@ -286,7 +286,7 @@ are unchanged and fully deterministic.
 
 #### Crawl memory and concurrency
 
-The default session visits one URL at a time. For a single viewport,
+Discovery visits run in order. For a single viewport,
 up to four validated siblings can share a request when no further discovery
 is possible (depth reached or the lifetime frontier is full). Each visit
 still gets a new browser context and screenshot directory. These terminal
@@ -297,10 +297,13 @@ after charging the original event sizes. When link checks are disabled,
 discovery receives distinct hrefs in encounter order for each viewport.
 Ordinary checks retain counts. Both charge the full original link bytes
 against the result limit. Explicit link checks keep duplicate records and
-request each normalized destination once. Explicit
-`--max-concurrency 2` through `--max-concurrency 16` also allow overlapping
-those siblings, capped at four. Overlap can increase peak memory and request
-pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,
+request each normalized destination once.
+
+Quick crawls overlap up to four terminal siblings by default, keeping
+results in discovery order. Other profiles visit one URL at a time unless
+an explicit concurrency limit allows overlap. Explicit limits apply to
+both profiles, capped at four siblings. Overlap can increase peak memory
+and request pressure. Use `--max-concurrency 1` for individual serial requests. Authenticated,
 external-opt-in, multi-viewport and one-shot crawls keep individual requests.
 
 On macOS, Chromium graphics initialization runs alongside blank page

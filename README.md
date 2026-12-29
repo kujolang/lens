@@ -146,6 +146,10 @@ browser closes after 60 seconds. Explicit watches of 60 seconds or longer
 without crawl or config release both Node and the browser between checks.
 No cross-command daemon is installed.
 
+Quick crawls can visit up to four local, unauthenticated single-viewport
+siblings together once discovery is complete. Use `--max-concurrency 1` for
+serial requests and lower peak memory.
+
 Lens runs up to four viewports at once by default. For large screenshots,
 [`--max-concurrency 2`](docs/reference.md#readiness--concurrency) can lower
 peak memory at the cost of another capture wave. Resolution and order stay the same.

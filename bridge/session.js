@@ -180,6 +180,12 @@ async function main() {
   process.once('SIGTERM', () => stop(143, 'SIGTERM'));
   child.stdin.on('error', () => { if (!stopping) void stop(3, 'SIGTERM'); });
   const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
+  // Load the module while Kujo parses the CLI and validates crawl policy.
+  // Only a validated request can launch a browser. Let the normal request
+  // path report dependency failures, including when validation exits early.
+  if (args.includes('--quick') && args.includes('--crawl')) {
+    try { require('playwright-core'); } catch { /* handled by execute */ }
+  }
   for await (const line of lines) {
     if (!line.startsWith(prefix)) {
       if (!process.stdout.write(line + '\n')) await require('node:events').once(process.stdout, 'drain');
