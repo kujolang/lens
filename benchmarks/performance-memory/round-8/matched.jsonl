@@ -1,0 +1,1 @@
+{"version": "HeadlessChrome/149.0.7827.55", "first_ms": 1246, "pages_ms": [1196, 837, 973, 1011, 809], "mode": "wait", "digest": "cfc0f3956ba4163a4a2788739e1c6aceafbdbe1f2595c5657251e25263a96fa8", "peak": {"node": 48758784, "chromium": 191434752, "total": 238305280, "main": 61378560, "gpu-process": 58937344, "utility": 23609344, "renderer": 53026816}, "ms": 6757}

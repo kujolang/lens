@@ -4,6 +4,10 @@ The [audit](../../docs/audits/performance-memory-hardening.md) records the
 machine, revisions, limitations and interpretation. These are synthetic
 loopback trials. No customer URLs, page data or authentication state are stored.
 
+The [crawl scale audit](../../docs/audits/crawl-scale.md) covers the
+joint five-page budget, controller experiment and 200-page measurements
+in `round-8/`.
+
 ## Reading the receipts
 
 - `direct.jsonl` runs Playwright without Lens. It uses the same Chromium,
