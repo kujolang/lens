@@ -7,10 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-- Limit simultaneous pixel area for automatically scheduled Chromium
-  viewports and favor smaller V8 allocations. Explicit concurrency limits
-  keep their count-only behavior. On macOS, wait for graphics initialization
-  before the first page to prevent early canvas loss.
+- Restore default Chromium JavaScript execution and four-way viewport
+  scheduling. On macOS, initialize graphics alongside blank page setup and
+  wait before navigation to protect the first canvas. See the
+  [latency measurements](docs/audits/chromium-latency.md).
 
 - Avoid repeated crawl URL checks and skip duplicate hrefs after applying
   the original evidence budgets. Keep duplicate link-check records in order.
