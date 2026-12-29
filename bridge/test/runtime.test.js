@@ -557,13 +557,14 @@ test('terminal event projection retains identical limits with smaller evidence',
   assert.ok(JSON.stringify(compact).length * 100 < JSON.stringify(full).length);
 });
 
-test('Chromium memory policy preserves scripts, WebAssembly, canvas and workers', browserTests, async () => {
+test('overlapping Chromium startup preserves scripts, WebAssembly, canvas and workers', browserTests, async () => {
   const host = new BrowserHost();
   try {
-    const browser = await host.acquire();
+    const browser = await host.acquire('chromium', { overlapGraphics: true });
     const context = await require('../network-policy').createContext(browser);
     try {
       const page = await context.newPage();
+      await require('../runtime').waitForGraphics(browser);
       await page.goto('data:text/html,<canvas></canvas>');
       const result = await require('../runtime').withDeadline(() => page.evaluate(async () => {
         const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));
@@ -585,14 +586,13 @@ test('Chromium memory policy preserves scripts, WebAssembly, canvas and workers'
   } finally { await host.close(); }
 });
 
-test('launch tuning stays Chromium-only and preserves engine defaults', async t => {
+test('all engines keep their default JS and rendering policies', async t => {
   const { launchBrowser } = require('../runtime');
   const engines = require('playwright-core');
   for (const name of ['chromium','firefox','webkit']) {
     const launch = t.mock.method(engines[name], 'launch', async () => ({}));
     await launchBrowser(name);
     const expected = {headless:true};
-    if (name === 'chromium') expected.args = ['--js-flags=--optimize-for-size'];
     assert.deepEqual(launch.mock.calls[0].arguments[0], expected);
   }
 });
@@ -609,4 +609,47 @@ test('failed macOS graphics initialization detaches and closes without leaking d
     }));
     await assert.rejects(require('../runtime').launchBrowser(), {message:'Chromium graphics initialization failed'});
     assert.ok(detached && closed);
+  });
+
+test('first pages share graphics initialization without racing navigation',
+  {skip: process.platform !== 'darwin'}, async t => {
+    const { launchBrowser, waitForGraphics } = require('../runtime');
+    const events = [];
+    let finish;
+    const ready = new Promise(resolve => { finish = resolve; });
+    t.mock.method(require('playwright-core').chromium, 'launch', async () => ({
+      newBrowserCDPSession: async () => ({
+        async send() { events.push('start'); await ready; },
+        async detach() { events.push('detach'); },
+      }),
+    }));
+    const browser = await launchBrowser('chromium', {overlapGraphics:true});
+    const jobs = [1,2].map(async n => {
+      events.push('prepare' + n);
+      await waitForGraphics(browser);
+      events.push('navigate' + n);
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(events, ['start','prepare1','prepare2']);
+    finish();
+    await Promise.all(jobs);
+    assert.deepEqual(events, ['start','prepare1','prepare2','detach','navigate1','navigate2']);
+  });
+
+test('overlapping graphics failure remains a sanitized launch error',
+  { skip: process.platform !== 'darwin' }, async t => {
+    const host = new BrowserHost();
+    t.mock.method(require('playwright-core').chromium, 'launch', async () => ({
+      newBrowserCDPSession: async () => ({
+        send: async () => { throw Error('private hardware details'); },
+        detach: async () => {},
+      }),
+      newContext: async () => { throw Error('secondary error'); },
+      close: async () => {},
+    }));
+    const result = await capture({ ...parseArgs(), url: 'http://localhost' }, host);
+    assert.equal(result.metadata.failure_kind, 'browser-launch');
+    assert.deepEqual(result.provider_errors, ['Browser launch failed: Chromium graphics initialization failed']);
+    assert.deepEqual(result.viewports, []);
+    assert.equal(host.browser, null);
   });

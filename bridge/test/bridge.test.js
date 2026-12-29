@@ -195,35 +195,26 @@ test('ordinary checks omit link records only after enforcing the full evidence b
   assert.equal(browser.serializeCapture(large, {linkCountsOnly:true}).exceeded,true);
 });
 
-test('automatic pixel limit keeps full resolution and admits work in order', async () => {
-  const wide = '2560x1440';
-  const huge = '4096x4096';
-  const items = [wide, wide, huge, 'desktop', 'mobile', wide];
-  const starts = [], active = new Set();
-  const result = await browser.mapWithConcurrency(items, 4, async (name, i) => {
-    active.add(i);
-    starts.push(i);
-    const pixels = [...active].reduce((sum, j) => sum + browser.viewportPixels(items[j]), 0);
-    assert.ok(active.size === 1 || pixels <= 2 * 2560 * 1440);
-    if (i === 1) assert.equal(active.size, 2);
-    if (name === huge) assert.equal(pixels, 4096 * 4096);
-    await new Promise(resolve => setImmediate(resolve));
-    active.delete(i);
-    return name;
-  }, name => browser.viewportPixels(name));
-  assert.deepEqual(starts, [0, 1, 2, 3, 4, 5]);
-  assert.deepEqual(result, items);
-});
-
-test('device scale is included and count-only scheduling remains available', async () => {
-  const device = require('playwright-core').devices['iPhone 13'];
-  assert.equal(browser.viewportPixels('desktop', 'iPhone 13'),
-    device.viewport.width * device.viewport.height * device.deviceScaleFactor ** 2);
-  let active = 0, peak = 0;
-  await browser.mapWithConcurrency(Array(5).fill('4096x4096'), 3, async () => {
-    peak = Math.max(peak, ++active);
-    await new Promise(resolve => setImmediate(resolve));
-    active--;
-  });
-  assert.equal(peak, 3);
+test('large viewport captures use the same worker cap and preserve order', async () => {
+  const viewports = ['4096x4096','2560x1440','2400x1350','2304x1296','2240x1260'];
+  for (const [maxConcurrency, expected] of [[0,4], [2,2], [1,1]]) {
+    let active = 0, peak = 0;
+    const host = {
+      close: async () => {},
+      acquire: async () => ({
+        isConnected: () => true, contexts: () => [],
+        newContext: async () => {
+          peak = Math.max(peak, ++active);
+          await new Promise(resolve => setImmediate(resolve));
+          active--;
+          throw Error('fixture stops before navigation');
+        },
+      }),
+    };
+    const result = await browser.capture({...browser.parseArgs([]), viewports,
+      maxConcurrency, allowExternal:true, url:'http://localhost/'}, host);
+    assert.equal(peak, expected);
+    assert.deepStrictEqual(result.viewports.map(v => v.name), viewports);
+    assert.equal(result.viewports[0].width, 4096);
+  }
 });

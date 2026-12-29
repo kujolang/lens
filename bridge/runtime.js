@@ -31,28 +31,33 @@ class Timings {
   }
 }
 
-async function launchBrowser(engine = 'chromium') {
+// A new macOS Chromium process can switch graphics backends during its
+// first navigation. Prepare the blank context/page concurrently, then join
+// this one bounded check before exposing the page to application scripts.
+const graphicsReady = new WeakMap();
+
+async function waitForGraphics(browser) {
+  const pending = graphicsReady.get(browser);
+  if (pending && !await pending) throw new Error('Chromium graphics initialization failed');
+}
+
+async function launchBrowser(engine = 'chromium', { overlapGraphics = false } = {}) {
   const engines = require('playwright-core');
   if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('Unsupported browser engine');
-  // Ask Chromium's V8 to favor collection of short-lived objects. Do not
-  // impose a heap ceiling or change rendering, process isolation or JS APIs.
-  const options = { headless: true };
-  if (engine === 'chromium') options.args = ['--js-flags=--optimize-for-size'];
-  const browser = await engines[engine].launch(options);
-  // On macOS a late graphics backend switch can clear a canvas drawn on
-  // the very first page. Wait for the chosen backend, without overriding
-  // it or opening a warm-up page. Never retain or log hardware details.
+  const browser = await engines[engine].launch({ headless: true });
   if (engine === 'chromium' && process.platform === 'darwin' && browser.newBrowserCDPSession) {
-    try {
-      await withDeadline(async () => {
-        const session = await browser.newBrowserCDPSession();
-        try { await session.send('SystemInfo.getInfo'); }
-        finally { await session.detach(); }
-      }, 5000);
-    } catch {
+    // Never retain hardware data or leave a detached rejection if setup fails.
+    const pending = withDeadline(async () => {
+      const session = await browser.newBrowserCDPSession();
+      try { await session.send('SystemInfo.getInfo'); }
+      finally { await session.detach(); }
+      return true;
+    }, 5000).catch(async () => {
       await browser.close().catch(() => {});
-      throw new Error('Chromium graphics initialization failed');
-    }
+      return false;
+    });
+    graphicsReady.set(browser, pending);
+    if (!overlapGraphics) await waitForGraphics(browser);
   }
   return browser;
 }
@@ -61,12 +66,12 @@ async function launchBrowser(engine = 'chromium') {
 // by the caller. A crashed browser is replaced for the NEXT job, never replayed.
 class BrowserHost {
   constructor() { this.browser = null; this.engine = ''; this.launches = 0; this.generation = 0; this.closing = Promise.resolve(); }
-  async acquire(engine = 'chromium') {
+  async acquire(engine = 'chromium', options) {
     await this.closing;
     if (this.browser && (!this.browser.isConnected() || this.engine !== engine)) await this.close();
     if (!this.browser) {
       const generation = this.generation;
-      const browser = await launchBrowser(engine);
+      const browser = await launchBrowser(engine, options);
       this.launches++;
       if (generation !== this.generation) {
         await browser.close().catch(() => {});
@@ -74,6 +79,10 @@ class BrowserHost {
       }
       this.browser = browser;
       this.engine = engine;
+    } else if (!options?.overlapGraphics) {
+      const browser = this.browser;
+      await waitForGraphics(browser);
+      if (browser !== this.browser) throw new Error('Browser acquisition cancelled');
     }
     return this.browser;
   }
@@ -85,4 +94,4 @@ class BrowserHost {
     await this.closing;
   }
 }
-module.exports = { Timings, launchBrowser, BrowserHost, withDeadline, closeContext };
+module.exports = { Timings, launchBrowser, waitForGraphics, BrowserHost, withDeadline, closeContext };

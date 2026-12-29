@@ -12,7 +12,7 @@
  * Output: JSON to stdout.
  */
 
-const { Timings, launchBrowser, withDeadline, closeContext } = require('./runtime');
+const { Timings, launchBrowser, waitForGraphics, withDeadline, closeContext } = require('./runtime');
 const { evaluateBounded, finishEvidence, serializeResult } = require('./evidence');
 const { createContext } = require('./network-policy');
 const { observeReadiness } = require('./readiness');
@@ -111,10 +111,11 @@ async function main() {
   let browser = null, context = null, readiness = null, page;
   try {
     await timings.measure('runtime_load_ms', async () => require('playwright-core'));
-    browser = await timings.measure('browser_launch_ms', () => launchBrowser());
+    browser = await timings.measure('browser_launch_ms', () => launchBrowser('chromium', { overlapGraphics: true }));
     context = await timings.measure('context_create_ms', () => createContext(browser, { viewport: { width: 1440, height: 900 } }, opts.allowExternal, timeoutMs), timeoutMs);
     page = await timings.measure('page_create_ms', () => context.newPage(), timeoutMs);
     readiness = await withDeadline(() => observeReadiness(page), timeoutMs);
+    await waitForGraphics(browser);
     try {
       await timings.measure('navigation_ms', () => page.goto(opts.url, { waitUntil: 'load', timeout: timeoutMs }));
       result.readiness = await timings.measure('readiness_ms', () => readiness.wait({ timeoutMs }));

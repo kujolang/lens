@@ -19,7 +19,7 @@
  * Exit codes: 0 on success, 1 on bridge/runtime error.
  */
 
-const { Timings, launchBrowser, closeContext, withDeadline } = require('./runtime');
+const { Timings, launchBrowser, waitForGraphics, closeContext, withDeadline } = require('./runtime');
 const { readAuthState } = require('./input');
 const { COLLECTION_BYTES, pushBounded, evaluateBounded, finishEvidence, serializeResult } = require('./evidence');
 const { createContext } = require('./network-policy');
@@ -190,42 +190,22 @@ function resolveViewport(token) {
   throw new Error(`Invalid viewport token: ${String(token)}`);
 }
 
-// Two 2560x1440 surfaces. This estimates pixel pressure, not RSS. Device
-// emulation overrides the requested CSS dimensions and may multiply both.
-const AUTO_PIXEL_BUDGET = 2 * 2560 * 1440;
-
-function viewportPixels(name, device) {
-  const profile = device && require('playwright-core').devices[device];
-  const { width, height } = profile?.viewport || resolveViewport(name);
-  return Math.ceil(width * height * (profile?.deviceScaleFactor || 1) ** 2);
-}
-
-// Admit work in input order. A viewport larger than the automatic budget
-// runs alone at its full resolution. Explicit limits remain count-only.
-async function mapWithConcurrency(items, limit, factory, cost = null) {
+// Run an array of async task factories with a bounded concurrency. Results are
+// returned in input order (deterministic), regardless of completion order.
+// A limit of 0 (or >= the task count) means "all at once".
+async function mapWithConcurrency(items, limit, factory) {
   const results = new Array(items.length);
-  const effective = Math.min(limit || items.length, items.length);
-  const waiting = new Set();
-  let cursor = 0, used = 0;
+  const effective = !limit || limit >= items.length ? items.length : limit;
+  let cursor = 0;
   async function worker() {
     while (cursor < items.length) {
-      const pixels = cost ? cost(items[cursor]) : 0;
-      if (used && used + pixels > AUTO_PIXEL_BUDGET) {
-        await new Promise(resolve => waiting.add(resolve));
-        continue;
-      }
       const idx = cursor++;
-      used += pixels;
-      try {
-        results[idx] = await factory(items[idx], idx);
-      } finally {
-        used -= pixels;
-        for (const resume of waiting) resume();
-        waiting.clear();
-      }
+      results[idx] = await factory(items[idx], idx);
     }
   }
-  await Promise.all(Array.from({ length: effective }, worker));
+  const workers = [];
+  for (let w = 0; w < effective; w++) workers.push(worker());
+  await Promise.all(workers);
   return results;
 }
 
@@ -358,6 +338,7 @@ async function captureViewport(browser, url, viewportName, timeoutMs, screenshot
     const page = await timings.measure('page_create_ms', () => context.newPage(), timeoutMs);
     if (opts?.captureStats) opts.captureStats.pages_created++;
     readiness = await withDeadline(() => observeReadiness(page), timeoutMs);
+    await waitForGraphics(browser);
 
     // Network throttling (Phase 2.2) — Chromium/CDP only. Other engines ignore
     // it (reported in metadata). Applied to the page we actually navigate.
@@ -665,16 +646,22 @@ async function capture(opts, host = null) {
     }
   }
 
-  try {
-    await timings.measure('runtime_load_ms', async () => require('playwright-core'));
-    browser = await timings.measure('browser_launch_ms', () => host ? host.acquire(opts.browser) : launchBrowser(opts.browser));
-  } catch (err) {
+  function launchFailure(err) {
     result.metadata.failure_kind = 'browser-launch';
     result.provider_errors.push(`Browser launch failed: ${err.message}`);
     result.finished_at = nowISO();
     result.duration_ms = formatMs(Date.now() - startMs);
     result.metadata.timings = timings.finish();
     return result;
+  }
+
+  try {
+    await timings.measure('runtime_load_ms', async () => require('playwright-core'));
+    browser = await timings.measure('browser_launch_ms', () => host
+      ? host.acquire(opts.browser, { overlapGraphics: true })
+      : launchBrowser(opts.browser, { overlapGraphics: true }));
+  } catch (err) {
+    return launchFailure(err);
   }
 
   const timeoutMs = opts.timeout * 1000;
@@ -691,10 +678,18 @@ async function capture(opts, host = null) {
     (vpName) =>
       captureViewport(browser, opts.url, vpName, timeoutMs, opts.screenshotDir, { ...opts, captureStats: stats })
         .then((vpResult) => ({ vpName, vpResult, error: null }))
-        .catch((err) => ({ vpName, vpResult: null, error: err })),
-    !opts.maxConcurrency && opts.browser === 'chromium'
-      ? name => viewportPixels(name, opts.device) : null
+        .catch((err) => ({ vpName, vpResult: null, error: err }))
   );
+
+  // A failed graphics check can close Chromium during blank page setup.
+  // Keep the launch failure authoritative over secondary page errors.
+  if (captures.some(c => c.error)) {
+    try { await waitForGraphics(browser); }
+    catch (err) {
+      if (host) await host.close();
+      return launchFailure(err);
+    }
+  }
 
   for (const { vpName, vpResult, error } of captures) {
     if (error) {
@@ -804,7 +799,7 @@ if (require.main === module) {
   });
 } else {
   module.exports = {
-    serializeCapture, capture, captureViewport, runAxeScan, parseArgs, resolveViewport, viewportPixels, mapWithConcurrency, COLLECT_LINKS,
+    serializeCapture, capture, captureViewport, runAxeScan, parseArgs, resolveViewport, mapWithConcurrency, COLLECT_LINKS,
     VIEWPORT_SIZES, THROTTLE_PROFILES, pushBounded,
     MAX_CONSOLE_MESSAGES, MAX_NETWORK_EVENTS, MAX_CAPTURED_LINKS,
     MAX_VIEWPORT_DIMENSION,

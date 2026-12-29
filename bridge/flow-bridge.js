@@ -16,7 +16,7 @@
  * Output: JSON results to stdout.
  */
 
-const { Timings, launchBrowser, closeContext, withDeadline } = require('./runtime');
+const { Timings, launchBrowser, waitForGraphics, closeContext, withDeadline } = require('./runtime');
 const { pushBounded, evaluateBounded, finishEvidence, serializeResult } = require('./evidence');
 const { createContext } = require('./network-policy');
 const { readAuthState, readFlowProgram } = require('./input');
@@ -185,7 +185,7 @@ async function runFlow(program, opts) {
 
   const authState = program.auth_file ? readAuthState(program.auth_file) : undefined;
   await timings.measure('runtime_load_ms', async () => require('playwright-core'));
-  const browser = await timings.measure('browser_launch_ms', () => launchBrowser());
+  const browser = await timings.measure('browser_launch_ms', () => launchBrowser('chromium', { overlapGraphics: true }));
   let context, readiness, page;
   try {
     const contextOptions = { viewport: { width: size.width, height: size.height } };
@@ -193,6 +193,7 @@ async function runFlow(program, opts) {
     context = await timings.measure('context_create_ms', () => createContext(browser, contextOptions, program.allow_external, program.timeout || 30000), program.timeout || 30000);
     page = await timings.measure('page_create_ms', () => context.newPage(), program.timeout || 30000);
     readiness = await withDeadline(() => observeReadiness(page), program.timeout || 30000);
+    await waitForGraphics(browser);
     opts = { ...opts, readiness, recording: !!(program.record && opts.videoDir) };
     const videoPath = opts.recording ? path.join(opts.videoDir, 'walkthrough.webm') : '';
     if (opts.recording) {

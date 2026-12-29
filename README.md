@@ -146,9 +146,9 @@ browser closes after 60 seconds. Explicit watches of 60 seconds or longer
 without crawl or config release both Node and the browser between checks.
 No cross-command daemon is installed.
 
-For large Chromium viewport sets, Lens [limits simultaneous pixel area](docs/reference.md#readiness--concurrency)
-to reduce peak memory. Screenshots retain the requested resolution and order.
-Use an explicit `--max-concurrency` for count-only scheduling.
+Lens runs up to four viewports at once by default. For large screenshots,
+[`--max-concurrency 2`](docs/reference.md#readiness--concurrency) can lower
+peak memory at the cost of another capture wave. Resolution and order stay the same.
 
 Readiness uses bounded DOM/network activity observation, preserving the existing
 500ms quick-mode evidence horizon plus the configured settle window. Applications
