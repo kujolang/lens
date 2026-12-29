@@ -1,0 +1,27 @@
+name: Publish Lens 1.2.1
+on:
+  push:
+    tags: ['v1.2.1']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'kujolang/lens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Publish the tagged changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse 'v1.2.1^{commit}')"
+          awk 'index($0,"## [1.2.1] ") == 1 {emit=1; next} /^## / && emit {exit} emit {print}' CHANGELOG.md |
+            sed 's#](docs/#](https://github.com/kujolang/lens/blob/v1.2.1/docs/#g' > "$RUNNER_TEMP/notes.md"
+          grep -q '^- ' "$RUNNER_TEMP/notes.md"
+          gh release create v1.2.1 --repo kujolang/lens --verify-tag --latest --title "Lens 1.2.1" --notes-file "$RUNNER_TEMP/notes.md" --target "$(git rev-parse HEAD)"

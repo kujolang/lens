@@ -7,37 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-- Reuse the URL index throughout each crawl. Preserve breadth-first
-  order and count previously queued pages against the same page budget.
+## [1.2.1] - 2026-12-28
 
-- Keep one URL active by default in quick crawls to limit peak memory.
-  Explicit `--max-concurrency 4` retains parallel sibling visits. Load
-  Playwright alongside explicit quick crawl validation.
-
-- Restore default Chromium JavaScript execution and four-way viewport
-  scheduling. On macOS, initialize graphics alongside blank page setup and
-  wait before navigation to protect the first canvas. See the
-  [latency measurements](docs/audits/chromium-latency.md).
-
-- Avoid repeated crawl URL checks and skip duplicate hrefs after applying
-  the original evidence budgets. Keep duplicate link-check records in order.
-- Release unused event text on terminal crawl pages after charging the
-  original byte limits. Keep event counts and late errors.
-
+- Reuse the crawl URL index and skip duplicate link work while preserving
+  breadth-first order, duplicate evidence records and page limits.
+- Batch up to four eligible terminal pages per browser request. Quick crawls
+  keep one URL active by default. Use `--max-concurrency 4` to overlap sibling
+  captures when you have memory to spare.
+- Reduce session allocations and release unused event text while retaining
+  evidence budgets, event counts and late errors.
 - Remove per-request Node launches from owned sessions. Release the bridge
   between explicit watches of at least 60 seconds without crawl or config.
   These watches use one-shot provider metadata.
-- Avoid redundant queue scans and terminal link and layout discovery.
-  Send only the link fields Kujo consumes while charging the original bytes
-  against evidence budgets.
-
-- Batch up to four eligible terminal crawl pages per session request. Keep
-  one active page by default. Explicit concurrency can overlap up to four
-  isolated sibling captures. Preserve queue order, depth and page limits.
-- Reduce session request allocations and young-generation memory. Check the
-  full evidence budget before omitting unused link records from private IPC.
-- Add direct Playwright, warm-host, endurance and paired CLI measurements.
-  See the [performance and memory audit](docs/audits/performance-memory-hardening.md).
+- Initialize macOS graphics during blank page setup and wait for readiness
+  before navigation to protect the first canvas.
+- Document [crawl scaling](docs/audits/crawl-scale.md) and
+  [performance and memory measurements](docs/audits/performance-memory-hardening.md).
+- Keep promotional media on GitHub and omit it from the Kennel package.
 
 ## [1.2.0] - 2026-12-22
 

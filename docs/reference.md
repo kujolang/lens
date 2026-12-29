@@ -99,7 +99,7 @@ export PATH="/path/to/lens:$PATH"
 
 ```bash
 lens --version
-# Lens v1.2.0
+# Lens v1.2.1
 
 lens --help
 # Shows usage and flags
